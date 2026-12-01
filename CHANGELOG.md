@@ -20,6 +20,12 @@
   rail does the same.
 - In development builds, the gallery route shows the package's gallery of components.
 
+### Licences
+
+- The third-party notices, and the Open Source Licences dialog, list the Aseprite Render Library
+  (MIT): the `.ngsprite` import composites a frame's cels with the cel opacity rule taken from
+  it. Earlier releases (1.0.0, 1.0.1 and 1.1.0) shipped this code without its notice.
+
 ### Known limitations
 
 - On the RTX 4060 reference machine, one cold load of 10 took 2.5 s, over the 2 s budget, most

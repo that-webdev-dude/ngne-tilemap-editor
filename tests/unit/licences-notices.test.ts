@@ -42,6 +42,9 @@ describe("the app's licences file", () => {
         expect(text).toContain("## Bresenham curve rasterizing algorithms (MIT)");
         expect(text).toContain("Copyright (c) 2020 zingl");
         expect(text).toContain("## Aseprite Document Library (MIT)");
+        expect(text).toContain("## Aseprite Render Library (MIT)");
+        expect(text).toContain("Copyright (c) 2019-2023  Igara Studio S.A.");
+        expect(text).toContain("- `src/core/sprite/composite/compositeFrame.ts` (copied from");
         expect(text).toContain("## pixman (MIT)");
         expect(text).toContain("## qjsonparser (permissive notice)");
         expect(text).toContain("Copyright (c) 2010 Girish Ramakrishnan <girish@forwardbias.in>");

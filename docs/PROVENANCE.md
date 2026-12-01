@@ -16,9 +16,10 @@ Tiled's source is in the README (Licence).
 | Tiled, the editor application | `src/tiled` of <https://github.com/mapeditor/tiled>; Tiled 1.12.2 | GPL-2.0-or-later | Copyleft: behaviour only | Behaviour from Tiled's user manual (<https://doc.mapeditor.org/en/stable/>) and from output captured by running Tiled 1.12.2 (capture folder `ngne-captures/tiled-1.12.2`). Earlier versions of some files followed its source (README, Licence); files that named its source are listed in "Tiled source named or read" |
 | Zingl's Bresenham algorithms | <https://github.com/zingl/Bresenham>, commit `ce9002f` | `bresenham.c`, `plotOptimizedEllipse` and `plotEllipseRect`: MIT | Permissive | Derived and noticed: the ellipse outline, the inscribed ellipse and the reference ellipse of te-019 |
 | Aseprite Document Library | <https://github.com/aseprite/aseprite>, v1.3.18.6, commit `331e898` | `src/doc/blend_funcs.cpp`: MIT (`src/doc/LICENSE.txt`) | Permissive | Derived and noticed, through the sprite editor's `blend.ts` |
+| Aseprite Render Library | <https://github.com/aseprite/aseprite>, v1.3.18.6, commit `331e898` | `src/render/render.cpp`: MIT (`src/render/LICENSE.txt`) | Permissive | Derived and noticed, through the sprite editor's `compositeFrame.ts`: a cel's opacity in a composite, the product of the cel's and the layer's opacity |
 | Aseprite, the application | <https://github.com/aseprite/aseprite> | End-User License Agreement | Restricted: not read | Format names only (`.aseprite.json` in the sprite core). The sprite editor's pending Aseprite record, its magic wand, does not reach this repository: its `wand.ts` was not copied, and `selectionMode.ts` holds no Aseprite code (2026-11-16 pre-classification) |
 | pixman | <https://gitlab.freedesktop.org/pixman/pixman>, 0.46.4 | `pixman/pixman-combine32.h`, `MUL_UN8` and `DIV_UN8`: MIT | Permissive | Derived and noticed, through the sprite editor's `blend.ts` |
-| NGNE Sprite Editor | The owner's repository (`se/`, SUITE §1), commits `ea5c91d`, `4987001`, `3c55bf9` | MIT, the owner's | Owner's own | Files copied whole or in part (the next two sections); `blend.ts` brings the Aseprite and pixman notices |
+| NGNE Sprite Editor | The owner's repository (`se/`, SUITE §1), commits `ea5c91d`, `4987001`, `3c55bf9`, `6e12e50`, `d0ba9b8` | MIT, the owner's | Owner's own | Files copied whole or in part (the next two sections); `blend.ts` brings the Aseprite Document Library and pixman notices, `compositeFrame.ts` the Aseprite Render Library notice |
 | cluster-renderer | The owner's earlier repository, private and unpublished; reaches the app inside `@ngne/core` 0.4.0 | MIT, as used in the engine | Owner's own | Six engine modules, recorded in the engine repository (Owner decisions, 2026-11-16) |
 | UZIP.js | <https://github.com/photopea/UZIP.js>, licence file at commit `9507109` | MIT | Permissive | Inside the bundled `fflate` 0.8.3, whose source says part of its code is similar to UZIP.js; noticed |
 | react-merge-refs | <https://github.com/gregberge/react-merge-refs>, licence file at commit `f81b2fa` | MIT | Permissive | Inside the bundled `use-callback-ref` 1.3.3, whose README says its `mergeRefs` is based on it; noticed |
@@ -134,8 +135,8 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `src/core/sprite/cels/index.ts` | `src/core/cels/index.ts` | verbatim | `ea5c91d` | `6c3cfcefb0fd14c4c3f3c4a77d081e044158844a2273d983fc55fffc60fac9d4` | |
 | `src/core/sprite/cels/orderedMap.ts` | `src/core/cels/orderedMap.ts` | verbatim | `ea5c91d` | `5ef2a6aa640827dab9656019e50d824cf8c16de525e076573b86cb8414e159f2` | |
 | `src/core/sprite/composite/blend.ts` | `src/core/composite/blend.ts` | verbatim | `3c55bf9` | `893e5538067fd95e8a8bca7f01aa6a07e03403c47ee93e8e9cf20c5180662c41` | |
-| `src/core/sprite/composite/compositeFrame.ts` | `src/core/composite/compositeFrame.ts` | verbatim | `ea5c91d` | `f0b9c66cf3fbaaadc1c82ae767dc764165e88a45d08e965ff443e7414829740e` | |
-| `src/core/sprite/export/atlasFormat.ts` | `src/core/export/atlasFormat.ts` | verbatim | `ea5c91d` | `3804715597a48fa57d5eb5b3948ad0a321ca8f99edc33eb3644e4461a086106a` | |
+| `src/core/sprite/composite/compositeFrame.ts` | `src/core/composite/compositeFrame.ts` | verbatim | `6e12e50` | `5b72aa69f45c37c5d1ba382487e758c44d2dbe59558d961314a08ed7381d5e79` | |
+| `src/core/sprite/export/atlasFormat.ts` | `src/core/export/atlasFormat.ts` | verbatim | `d0ba9b8` | `92942a7eeee59da17b8df303215f828a24d331786e7faa5b7bb495b6cb836d8f` | |
 | `src/core/sprite/export/errors.ts` | `src/core/export/errors.ts` | verbatim | `ea5c91d` | `2fec68b1cb0e8fc0506ce835a93d05e48549dd5dd85556b84c41d87d0adc864b` | |
 | `src/core/sprite/export/names.ts` | `src/core/export/names.ts` | verbatim | `ea5c91d` | `72444f549ec41c31853bf1de84540e03be8343be8afa21940a4a65e17ace6db4` | |
 | `src/core/sprite/export/pack.ts` | `src/core/export/pack.ts` | verbatim | `ea5c91d` | `507e618ebddc3bb9363ff5599779c478ae6d9ecdd660986ef82629f03b30fcdc` | |
@@ -172,7 +173,7 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `src/core/sprite/project/deserialize.ts` | `src/core/project/deserialize.ts` | verbatim | `ea5c91d` | `1470409d9327a147e83fd0fa18dbc105a1f970cb5dc9fef7cf0925ad82ca57cf` | |
 | `src/core/sprite/project/docFromJson.ts` | `src/core/project/docFromJson.ts` | verbatim | `ea5c91d` | `1995c6b98feb8184a41518007e5e02c9f5c4a7d0805d94a94858453b471e6831` | |
 | `src/core/sprite/project/errors.ts` | `src/core/project/errors.ts` | verbatim | `ea5c91d` | `0c38e297d087bf13acb2355cc1d5eca200e712fdd037e71d23c3de8a816558ba` | |
-| `src/core/sprite/project/format.ts` | `src/core/project/format.ts` | verbatim | `ea5c91d` | `537f452144cdd86bc9af2f870ec08bbd6b13a7d9ad9ad9f4d5140ca60eecf9b2` | |
+| `src/core/sprite/project/format.ts` | `src/core/project/format.ts` | verbatim | `d0ba9b8` | `0859796cf74c08c7ecc22f7a3bda487025435ab881936c7de89655869396af7e` | |
 | `src/core/sprite/project/json.ts` | `src/core/project/json.ts` | verbatim | `ea5c91d` | `ffb6dfa988fa5062d550a72fa888287e0d090eed73691326228ad845e1b7ed95` | |
 | `src/core/sprite/project/manifest.ts` | `src/core/project/manifest.ts` | verbatim | `ea5c91d` | `a086f3c5ea8852cc822fd3c449193977b7cdbdab2e4f9ebd2cc0744dc9e58771` | |
 | `src/core/sprite/project/migrations.ts` | `src/core/project/migrations.ts` | verbatim | `ea5c91d` | `7d37d8e4b1a2ef789d878fd3cfe247eae42b4b7513a6543b9dbb2b05a402698c` | |
@@ -472,6 +473,14 @@ Earlier rewrites without a recorded separation:
   0.4.0 (the owner's own, MIT, no dependencies of its own, so no notices entry); the notices
   file unchanged; `npm run check` passed. Audited revision: `4e0fdf9`, with the delta to
   `b9478f0` checked.
+- 2026-11-28: scoped audit of the builds of `v1.0.0` (`49917e7`), `v1.0.1` (`59199cd`) and
+  `v1.1.0` (`49f2594`), at the owner's request (#20), by an auditor who had not worked on this
+  repository's tickets or earlier audits. Question: did each build bundle code of
+  `src/core/color/oklab.ts` (derived from Björn Ottosson's Oklab article)? Answer for all three:
+  **no**. At each tag the file is the same; it is re-exported only by `src/core/color/index.ts`,
+  and no reachable file uses its exports. None of its 33 matrix constants occurs in the
+  JavaScript of a rebuild from each tag with its lockfile. The deployed files were not compared.
+  The release-page notes for these releases therefore name the Aseprite Render Library only.
 
 ### Findings
 
