@@ -48,7 +48,7 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `LICENSE` | `LICENSE` | verbatim | `ea5c91d` | `4d21bde6e4b9d15aafd5e507b3222205aa1ed73c3546650c524a3bf75685305a` | |
 | `eslint.config.js` | `eslint.config.js` | adapt | `ea5c91d` | | `src/core/sprite` imports only itself, `fflate` and `fast-png`; only `src/core` imports `src/core/sprite` (DESIGN §3.1) |
 | `index.html` | `index.html` | adapt | `ea5c91d` | | Title and description (SUITE §1); favicon `icons/icon-192.png` (TE-066) |
-| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.1.0` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.4.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
+| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.2.0` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.4.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
 | `playwright.config.ts` | `playwright.config.ts` | verbatim | `ea5c91d` | `c54d185e32b18fb3e05cee6fd7c72f924ec93eaaf51d5f36ceaf32d84b03b7a6` | |
 | `scripts/check-links.mjs` | `scripts/check-links.mjs` | adapt | `ea5c91d` | | Leaves out the vendored engine packages of the runtime compile matrix (`tests/runtime-compat/*/vendor/`); reads the tracked paths from the git index file (versions 2–4) instead of running `git ls-files`; HTML tags and links in headings, closing hashes, code fences, reference definitions and link labels read by linear scans instead of backtracking regular expressions, with the same results; `check` and `destination` split into helpers |
 | `scripts/icons.ts` | `scripts/icons.ts` | adapt | `ea5c91d` | | The mark is a 2 × 2 tile grid (its lines, the top-left tile painted) instead of "N" (SUITE §1); the drift test is `te-066-pwa.test.ts` |
@@ -481,6 +481,17 @@ Earlier rewrites without a recorded separation:
   and no reachable file uses its exports. None of its 33 matrix constants occurs in the
   JavaScript of a rebuild from each tag with its lockfile. The deployed files were not compared.
   The release-page notes for these releases therefore name the Aseprite Render Library only.
+- 2026-12-01: release delta check `b9478f0..06737aa` before v1.2.0, with the release's version
+  strings. Two upstream rows were added, neither bringing third-party code new to the build:
+  `@ngne/editor-ui` 0.1.0 (the owner's own, MIT, the same holder; its repository's full audit at
+  `625d57a` preceded its v0.1.0 release; it bundles no npm code, and of its colour modules this
+  build holds `hex`, `hexColour`, `hsv` and `rgba` only, as the build's source maps list), and
+  the Aseprite Render Library (in `compositeFrame.ts` since v1.0.0, noticed by #20). No other
+  dependency change. The notices file gained the Render Library entry. The other code changes
+  delete the copies of the shell or call the package; the one file adapted from the sprite
+  editor (`tests/e2e/harness/te-007-chords.tsx`) has its row. `npm run check` passed. No full
+  audit (Owner decisions, 2026-12-01). Audited revision: `4e0fdf9`, with the delta to `06737aa`
+  checked.
 
 ### Findings
 
@@ -533,3 +544,7 @@ Blocking candidates of the audits above, by the licenses.md §6 format. Minor fi
 - 2026-11-16: the names of Tiled's tool classes left in comments and in SPEC §8 (`StampTool`,
   `BucketFillTool`, `EraserTool`, `ShapeFillTool`, `WangTool`, `ObjectSelectionTool`,
   `EditPolygonTool`, `TileSelectionTool`, `MagicWandTool`, `SelectSameTileTool`) are kept.
+- 2026-12-01: the release check before v1.2.0 stays a delta check. The upstream rows added since
+  the audited revision, `@ngne/editor-ui` (the owner's own, audited in its repository) and the
+  Aseprite Render Library (code shipped since v1.0.0, noticed by #20), bring no third-party code
+  new to the build.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 – 2026-12-01
 
 ### Interface: `@ngne/editor-ui` 0.1.0
 
@@ -28,9 +28,25 @@
 
 ### Known limitations
 
+- Desktop Chrome or Edge with WebGPU only; other browsers are unverified. The viewport is not
+  operable by screen reader.
 - On the RTX 4060 reference machine, one cold load of 10 took 2.5 s, over the 2 s budget, most
   of it before the window showed the editor; the median load is 0.8 s
   ([ENGINE.md §6](docs/ENGINE.md#6-budgets-and-spikes)). Its cause is not identified.
+- The initial overview build after a map opens has one main-thread task of 20.1 / 18.0 ms
+  (Intel UHD / RTX 4060) against its 16 ms budget, accepted by the owner for 1.2.0
+  ([ENGINE.md §6](docs/ENGINE.md#6-budgets-and-spikes), [SPEC.md §14](docs/SPEC.md#14-performance));
+  its cause is not identified.
+- Paste of a full 256 × 256 layer runs as one main-thread task of 19.0–21.0 ms; no budget
+  covers it.
+- Markers and collision shapes are drawn above all tile layers, ignoring layer order and opacity
+  (`@ngne/core` 0.4.0 has no line or polygon primitives).
+- Maps beyond 65,536 cells per layer, 16 layers or 2,000 markers open with a warning and are not
+  held to the budgets. Orthogonal maps only.
+- Not in 1.2.0: layer tint and blend modes, terrain and tile probabilities, automapping, tile
+  objects, TMX import and TMJ export, map PNG export, marker rotation.
+- The engine gaps the editor works around are listed with their measured costs in
+  [ENGINE.md §7](docs/ENGINE.md#7-engine-gaps).
 
 ## 1.1.0 – 2026-11-20
 

@@ -1073,8 +1073,9 @@ The budgets are ENGINE §6, unchanged; the ticket that builds a feature writes i
 benchmark, and TE-064 measured every row on the finished build on reference hardware (RULES 8).
 Two ENGINE §6 rows are over budget with `@ngne/core` 0.4.0 (Intel UHD / RTX 4060). The initial
 overview build after a map opens (longest task 20.1 / 18.0 ms, against 16 ms): the owner
-accepted it for v1.0.1 (2026-11-15), measured on 0.3.1 at 28.6 / 23.2 ms, and for v1.1.0
-(2026-11-19), measured on 0.4.0 at 20.9 / 19.0 ms. The cold load on the RTX 4060 (2,503 ms, the
+accepted it for v1.0.1 (2026-11-15), measured on 0.3.1 at 28.6 / 23.2 ms, for v1.1.0
+(2026-11-19), measured on 0.4.0 at 20.9 / 19.0 ms, and for v1.2.0 (2026-12-01), at
+20.1 / 18.0 ms. The cold load on the RTX 4060 (2,503 ms, the
 first of 10 loads, against 2 s; median 809 ms): the owner accepted it as recorded for the move
 onto `@ngne/editor-ui` 0.1.0 (2026-11-27). Feature budgets ENGINE does not list,
 measured the same way on the reference map:
