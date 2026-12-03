@@ -38,8 +38,8 @@ power plan and mode, AC power and the display's refresh rate once and adds them 
 name). Run it with nothing else loading the machine. `te-011-emit` and `cleanup-pan-selection`
 back no row and are not part of it.
 
-The Perf workflow (`.github/workflows/perf.yml`) runs every benchmark on SwiftShader on each push,
-report-only, and keeps the records as an artifact.
+The Perf workflow (`.github/workflows/perf.yml`) runs every benchmark on SwiftShader when started
+by hand (Run workflow), report-only, and keeps the records as an artifact.
 
 Browser benchmarks start installed Chrome with `--force-color-profile=srgb`, the adapter's
 flags and a device pixel ratio of 1, in a 1920 × 1080 window.

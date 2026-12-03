@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // TE-064: CI runs the perf pages report-only. The Perf workflow runs every benchmark on
-// SwiftShader on each push, in a workflow of its own (so it gates no required run, as
+// SwiftShader on demand, in a workflow of its own (so it gates no required run, as
 // runtime-latest.yml), keeps the records as an artifact instead of writing docs/evidence, and no
 // benchmark compares a result with its budget.
 
@@ -13,8 +13,8 @@ const read = (path: string) => readFileSync(`${ROOT}${path}`, "utf8");
 describe("te-064 perf workflow", () => {
     const perf = read(".github/workflows/perf.yml");
 
-    it("runs every benchmark on each push and pull request", () => {
-        expect(perf).toMatch(/^on:\n {4}push:\n {4}pull_request:\n/m);
+    it("runs every benchmark, on demand only", () => {
+        expect(perf).toMatch(/^on:\n {4}workflow_dispatch:\n\n/m);
         expect(perf).toContain("npx vitest run --config vitest.perf.config.ts --silent=false\n");
         // No file filter after the command: every `*.perf.ts` of vitest.perf.config.ts.
         expect(read("vitest.perf.config.ts")).toContain('include: ["tests/perf/**/*.perf.ts"]');
