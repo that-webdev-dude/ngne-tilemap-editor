@@ -144,8 +144,8 @@ One generated TypeScript module per export folder. Games commit it and never edi
 export overwrites it.
 
 - **No imports.** It declares the structural types it needs (sprite sink, image asset
-  shape) and takes an `imageAsset` factory from the game. It compiles against `ngne` 0.1.0,
-  `@ngne/core` 0.2.x and 0.3.0, under the union of the strictest game settings
+  shape) and takes an `imageAsset` factory from the game. It compiles against `@ngne/core`
+  0.4.0 and 0.5.0 (D15), under the union of the strictest game settings
   (`verbatimModuleSyntax`, no `allowImportingTsExtensions`, no `DOM.Iterable`, ES2022, no JSON
   imports). A compile test runs against each. It is engine-version agnostic by construction:
   it depends only on a small structural contract (sprite fields, `frame.sprite`, the scene's

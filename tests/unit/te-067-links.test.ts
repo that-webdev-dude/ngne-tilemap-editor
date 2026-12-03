@@ -185,25 +185,4 @@ describe("TE-067 documentation links", () => {
             },
         );
     });
-
-    it("leaves out the vendored engine packages of the runtime compile matrix", () => {
-        fixture(
-            {
-                "README.md": "# Here\n[ok](#here)\n",
-                "tests/runtime-compat/0.1.0/vendor/ngne-0.1.0/README.md": "[gone](missing.md)\n",
-                "tests/runtime-compat/0.1.0/notes.md": "[bad](missing.md)\n",
-            },
-            (root) => {
-                const result = spawnSync(process.execPath, [SCRIPT], {
-                    cwd: root,
-                    encoding: "utf8",
-                });
-                expect(result.status).toBe(1);
-                expect(result.stderr).toContain(
-                    "tests/runtime-compat/0.1.0/notes.md:1: missing.md",
-                );
-                expect(result.stderr).not.toContain("vendor");
-            },
-        );
-    });
 });

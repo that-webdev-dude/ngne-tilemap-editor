@@ -118,9 +118,11 @@ tile alignment, including its correction for a swapped box under `D`.
 
 **Odd sizes.** The atlas rectangle of a tile is `w × h` = `tw × th` rounded up to even (§4),
 with the extra column on the right and the extra row at the bottom, transparent. A renderer
-that rounds sprite centres, as NGNE before 0.4.0 does with `pixelSnap`, draws the whole
-rectangle so the quad's edges fall on pixels, and moves the quad so the tile's content stays on
-`centre`. With `pw = w − tw` and `ph = h − th` (each 0 or 1):
+that snaps quads to whole pixels, as NGNE does with `pixelSnap`, draws the whole rectangle and
+moves the quad so the tile's content stays on `centre`. An even-sized quad lands on the same
+pixels on every supported engine at a whole-number render scale; an odd-sized one can land one
+pixel apart when the camera is between whole pixels ([BRIEF.md](BRIEF.md) D15, D16). With
+`pw = w − tw` and `ph = h − th` (each 0 or 1):
 
 ```text
 quad centre = centre + (θ = 0 ? (fx·pw/2, fy·ph/2) : (−fy·ph/2, fx·pw/2))
@@ -649,10 +651,10 @@ shift = (offsetX + (Vx − parallaxOriginX) × (1 − parallaxX),
 where `V` is the centre of the view in map pixels (Tiled: the distance between parallax origin
 and view centre). With factor 1 a layer moves with the map; with 0 it stays fixed on screen. An
 image layer's image has its top-left corner at `shift`; `repeatX`/`repeatY` tile it without end
-along that axis, one copy every `imageWidth` (`imageHeight`) pixels. A renderer that rounds sprite
-centres, as NGNE does with `pixelSnap`, draws the whole PNG, whose sides are even (§5), with its
-top-left corner at the image's: the quad's edges then fall on pixels, and its transparent extra
-column and row draw nothing.
+along that axis, one copy every `imageWidth` (`imageHeight`) pixels. A renderer that snaps quads to
+whole pixels, as NGNE does with `pixelSnap`, draws the whole PNG, whose sides are even (§5), with
+its top-left corner at the image's, for the reason §1.3 gives; its transparent extra column and
+row draw nothing.
 
 ### 3.5 Marker
 

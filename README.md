@@ -64,8 +64,8 @@ asserted, under CI**; image content and other correctness checks remain assertio
 enforced on reference hardware ([ENGINE.md](docs/ENGINE.md#6-budgets-and-spikes)). Benchmarks are
 separate from `npm run check`; see [tests/perf/README.md](tests/perf/README.md).
 
-`npm run compat` compiles the generated runtime in a game against each NGNE version games use
-(`ngne` 0.1.0, `@ngne/core` 0.2.2 and 0.3.0); `npm run compat -- latest` checks the newest
+`npm run compat` compiles the generated runtime in a game against each supported engine
+(`@ngne/core` 0.4.0 and 0.5.0); `npm run compat -- latest` checks the newest
 published `@ngne/core`, as the weekly Runtime latest workflow does
 ([SPEC §11.4](docs/SPEC.md#114-compatibility)).
 

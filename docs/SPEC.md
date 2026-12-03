@@ -958,13 +958,12 @@ emitter (`core/runtime/emit.ts`), and its budget is ENGINE §6.
 
 The runtime declares structural types for what it uses (`SpriteSink` with
 `sprite(s: SpriteLike): void`, `SpriteLike` with NGNE's sprite fields). `Sprite`, `Frame.sprite`,
-`imageAsset(id, url)` and the setup `assets` map have the same shape in all four versions
-(0.4.0 adds only optional fields and arguments).
-`loadTilemap` uses `fetch`, `URL` and `import.meta.url`, which every NGNE game's settings allow
-(`module` `ESNext`, the `DOM` library). A compile test builds a fixture game against `ngne`
-0.1.0, `@ngne/core` 0.2.2, 0.3.0 and 0.4.0 (the versions games use), each installed in its own fixture
-folder (`tests/runtime-compat/<version>/`, own lockfile; not dependencies of the app),
-under the settings of BRIEF §6 plus `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals` and
+`imageAsset(id, url)` and the setup `assets` map have the same shape in both supported versions,
+`@ngne/core` 0.4.0 and 0.5.0 (BRIEF D15). `loadTilemap` uses `fetch`, `URL` and
+`import.meta.url`, which every NGNE game's settings allow (`module` `ESNext`, the `DOM` library).
+A compile test builds a fixture game against each version, installed in its own fixture folder
+(`tests/runtime-compat/<version>/`, own lockfile; not dependencies of the app), under the settings
+of BRIEF §6 plus `strict`, `exactOptionalPropertyTypes`, `noUnusedLocals` and
 `noUnusedParameters`.
 
 **Engine contract.** The runtime is engine-version agnostic: it imports nothing and relies only
@@ -976,9 +975,9 @@ on this, which is all a new NGNE release has to keep:
 - a texture named by the ID of the image asset that loaded it;
 - an asset map with `has(id)`, and an `imageAsset(id, url)` factory, both handed in by the game;
 - nearest sampling, and pixel snapping that places an even-sized quad on whole pixels
-  (FORMAT §1.3 placement). Every quad the runtime draws is even-sized at a whole-number scale:
-  engines before 0.4.0 round its centre and 0.4.0 its corner, which place it on the same
-  pixels. At other scales the two can differ by up to one pixel.
+  (FORMAT §1.3 placement). Every quad the runtime draws is even-sized at a whole-number scale,
+  and 0.4.0 and 0.5.0 place it on the same pixels. They snap an odd size differently, so at
+  other scales a quad can land one pixel apart on the two (BRIEF D16).
 
 `tests/runtime-compat/latest/` installs the newest published `@ngne/core` when it runs (no
 lockfile) and runs the compile test and the conformance draw of §10.3 against it. It runs before
@@ -1151,7 +1150,7 @@ alone; 46.5–49.4 / 48.8–51.1 ms with the preview).
 | ----- | -------------- |
 | Unit (Node, Vitest) | Model invariants; do/undo symmetry of every command; cell store and orientation algebra (all 64 compositions against Tiled's tables); flood fill and shape regions against golden regions; terrain filler against Tiled fixtures; codecs: `.ngtilemap` round trip and byte stability, every reader rejection of FORMAT §2.9 and §3.8, fast-check properties for cell values and GID conversion; packer options and packability limit; `.ngsprite` import against the sprite editor's atlas export of the same fixtures; runtime `readTilemap`, placement and collision functions; TMJ conversion against golden reports |
 | E2E (Playwright, installed Chrome) | Paint-undo-redo per tool; selection and clipboard; terrain brush; tileset import and update-from-source dialog; collision and animation editors; markers; layers and groups; save/open/recover; export with conformance (§10.3); TMJ import of every fixture; preview; viewport readback against the compositor at DPR 1 and 1.25 in both tiers |
-| Compile | Runtime against `ngne` 0.1.0, `@ngne/core` 0.2.2, 0.3.0 and 0.4.0 (§11.4) |
+| Compile | Runtime against `@ngne/core` 0.4.0 and 0.5.0 (§11.4) |
 | Performance | ENGINE §6 and §14 on reference hardware; report-only in CI |
 | Manual | Interface against DESIGN.md on reference hardware at 1280 × 720 and 125% zoom |
 

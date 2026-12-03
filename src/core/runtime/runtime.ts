@@ -2164,8 +2164,8 @@ function drawImage(
     }
     if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= MAX_IMAGE_COPIES)) return false;
     // The exported PNG has even sides, the extra column and row transparent (FORMAT 3.4, 5): the
-    // whole PNG is drawn, so the quad's edges fall on whole pixels when the engine rounds its
-    // centre, and its top-left corner stays on the image's.
+    // whole PNG is drawn, its top-left corner on the image's, as pixel snapping places an
+    // even-sized quad on the same pixels on every supported engine.
     const evenWidth = width + (width % 2);
     const evenHeight = height + (height % 2);
     sprite.width = evenWidth * scale;
@@ -2345,14 +2345,11 @@ export function drawTilemap(
 /** The export names of this folder's tilemaps. */
 export type TilemapName = string;
 
-/** The export names of this folder's tilesets. */
-export type TilesetName = string;
-
 /** Each tilemap's `.tilemap.json`, by export name. */
 export const TILEMAP_URLS: Readonly<Record<TilemapName, string>> = {};
 
 /** Each tileset's atlas, by export name. */
-export const ATLAS_URLS: Readonly<Record<TilesetName, AtlasUrls>> = {};
+export const ATLAS_URLS: Readonly<Record<string, AtlasUrls>> = {};
 
 /** Each image's `.png`, by export name. */
 export const IMAGE_URLS: Readonly<Record<string, string>> = {};

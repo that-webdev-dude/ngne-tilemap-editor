@@ -7,9 +7,9 @@ import { decodePng } from "../../src/core/sprite/png";
 import { createConformanceProject } from "../support/conformanceProject";
 
 // TE-055: an image of odd size is exported padded to even sides, and the runtime draws the whole
-// padded PNG with its top-left corner on the image's (FORMAT §3.4, §5). With `pixelSnap`, NGNE
-// rounds a quad's centre; an odd quad would then have its edges on half pixels, where the GPU's
-// tie rule picks the pixels (SwiftShader one pixel off from Intel UHD and RTX 4060).
+// padded PNG with its top-left corner on the image's (FORMAT §3.4, §5). With `pixelSnap` and a
+// camera between whole pixels, an odd quad can land one pixel apart on the supported engines; an
+// even one lands on the same pixels (BRIEF D16).
 
 const decoder = new TextDecoder();
 

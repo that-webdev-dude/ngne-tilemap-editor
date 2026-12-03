@@ -5,12 +5,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { BROKEN_FIELD, renameSpriteField } from "../tests/runtime-compat/contract.ts";
-import { fixtureGame } from "../tests/runtime-compat/fixture.ts";
 import { COMPAT_TABLES } from "../tests/runtime-compat/tables.ts";
 
 // TE-052: the runtime compile matrix (SPEC 11.4). For each folder of tests/runtime-compat/,
-// installs its engine, writes the generated `ngne-tilemap.ts` and the fixture game (game.ts,
-// importing the folder's engine) into it and compiles both with `tsc` under the settings of BRIEF 6 plus `strict`,
+// installs its engine, writes the generated `ngne-tilemap.ts` and the fixture game (game.ts)
+// into it and compiles both with `tsc` under the settings of BRIEF 6 plus `strict`,
 // `exactOptionalPropertyTypes`, `noUnusedLocals` and `noUnusedParameters`
 // (tests/runtime-compat/tsconfig.base.json). Then breaks the engine contract on purpose: a copy
 // of the folder's engine declarations with the `Sprite` field `depth` renamed must fail the
@@ -18,16 +17,15 @@ import { COMPAT_TABLES } from "../tests/runtime-compat/tables.ts";
 //
 //     npm run compat [-- <folder>...]
 //
-// Without folders it checks the pinned ones: `ngne` 0.1.0 (the tarball games vendor, from NGNE
-// revision a127e59, stored unpacked; 0.1.0/vendor/engine.json lists its files' SHA-256),
-// `@ngne/core` 0.2.2, 0.3.0 and 0.4.0, each installed
-// from its own lockfile (`npm ci`). `latest` installs the newest published `@ngne/core` without
-// a lockfile and needs the network; the weekly workflow runs it, report-only. Vite loads the
-// generator, as it reads the runtime sources through `?raw` imports.
+// Without folders it checks the pinned ones, the engines the runtime supports (BRIEF D15):
+// `@ngne/core` 0.4.0 and 0.5.0, each installed from its own lockfile (`npm ci`). `latest`
+// installs the newest published `@ngne/core` without a lockfile and needs the network; the
+// weekly workflow runs it, report-only. Vite loads the generator, as it reads the runtime
+// sources through `?raw` imports.
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FOLDERS = join(ROOT, "tests/runtime-compat");
-const PINNED = ["0.1.0", "0.2.2", "0.3.0", "0.4.0"];
+const PINNED = ["0.4.0", "0.5.0"];
 const TSC = join(ROOT, "node_modules/typescript/bin/tsc");
 const GAME = readFileSync(join(FOLDERS, "game.ts"), "utf8");
 
@@ -139,7 +137,7 @@ function check(version: string, runtime: string): string[] {
     console.log(`${version}: ${name} ${manifest.version}`);
 
     writeFileSync(join(folder, "ngne-tilemap.ts"), runtime);
-    writeFileSync(join(folder, "game.ts"), fixtureGame(GAME, name));
+    writeFileSync(join(folder, "game.ts"), GAME);
     const compiled = run(process.execPath, [TSC, "-p", join(folder, "tsconfig.json")], folder);
     if (!compiled.ok) return [`The fixture game does not compile:\n${compiled.out}`];
     console.log(`${version}: compiles`);

@@ -7,11 +7,9 @@ import process from "node:process";
 // SE-073: offline check of every tracked Markdown file, independent of npm dependencies.
 // Git's index supplies the inventory (including staged files), never node_modules or build
 // output. TE-067: read from the index file itself, so no `git` program is looked up on the
-// PATH; run from the repository's top folder. The vendored engine packages of the runtime
-// compile matrix (tests/runtime-compat/<version>/vendor/) are left out: their docs link into
-// the engine's own repository. The Markdown constructs whose regular expressions could
-// backtrack (links and HTML tags in headings, closing hashes, fences, reference definitions,
-// link labels) are read by linear scans that match what those expressions matched.
+// PATH; run from the repository's top folder. The Markdown constructs whose regular expressions
+// could backtrack (links and HTML tags in headings, closing hashes, fences, reference
+// definitions, link labels) are read by linear scans that match what those expressions matched.
 const root = process.cwd();
 
 /** The repository's git directory: `.git`, or the folder a worktree's `.git` file names. */
@@ -88,15 +86,7 @@ function indexPaths(gitDir) {
     return [...paths];
 }
 
-/** Whether a path lies under tests/runtime-compat/<version>/vendor/. */
-function isVendored(path) {
-    const parts = path.split("/");
-    return parts[0] === "tests" && parts[1] === "runtime-compat" && parts[3] === "vendor";
-}
-
-const files = indexPaths(gitDirectory(root)).filter(
-    (path) => path.endsWith(".md") && !isVendored(path),
-);
+const files = indexPaths(gitDirectory(root)).filter((path) => path.endsWith(".md"));
 const problems = [];
 const anchors = new Map();
 const blank = (text) => text.replace(/[^\n]/g, " ");

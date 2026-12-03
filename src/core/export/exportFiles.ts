@@ -33,9 +33,9 @@ const text = (content: string): Uint8Array<ArrayBuffer> => new TextEncoder().enc
 /**
  * An image as the export writes it (FORMAT §5): its pixels in the top-left corner of an image
  * whose sides are rounded up to even, the extra column on the right and the extra row at the
- * bottom transparent. So a renderer that rounds sprite centres, as NGNE does with `pixelSnap`,
- * draws the image as a quad whose edges fall on whole pixels (FORMAT §3.4). An image of even
- * sides is returned as it is.
+ * bottom transparent. So the runtime draws the image as an even-sized quad, which `pixelSnap`
+ * places on the same pixels on every supported engine (BRIEF D16, FORMAT §3.4). An image of
+ * even sides is returned as it is.
  */
 export function evenImage(pixels: PixelBuffer): PixelBuffer {
     const width = evenSide(pixels.width);

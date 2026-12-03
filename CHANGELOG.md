@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The export and the generated `ngne-tilemap.ts` support `@ngne/core` 0.4.0 and 0.5.0. Support
+  for `ngne` 0.1.0 and `@ngne/core` 0.2.x and 0.3.0 is dropped. A game on one of them moves to
+  0.4.0 or 0.5.0 before it takes a new export.
+- The exported files are unchanged, except for a comment in `ngne-tilemap.ts`.
+
 ## 1.2.0 – 2026-12-01
 
 ### Interface: `@ngne/editor-ui` 0.1.0
