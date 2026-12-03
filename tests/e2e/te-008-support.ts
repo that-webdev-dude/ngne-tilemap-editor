@@ -146,9 +146,6 @@ declare global {
     }
 }
 
-/** The ids recorded by the commands of `registerProbes`. */
-export const calls = (page: Page) => page.evaluate(() => window.te008Calls ?? []);
-
 /** One command these specs add to the registry; `run` records its id. */
 export interface Probe {
     id: string;

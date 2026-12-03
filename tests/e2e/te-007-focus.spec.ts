@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { boxOf, collectErrors, region, REGIONS } from "./te-003-support";
-import { addViewportFocus, menuTrigger, openEditor } from "./te-007-support";
+import { openEditor } from "./te-007-support";
 
-// TE-007: focus regions and the bottom panel toggle. F6 and Shift+F6 move keyboard focus
-// between the regions of the shell (SUITE §4, DESIGN §10.3); Tab with the viewport focused
-// hides and shows the bottom panel. Adapted from the sprite editor's se-007-focus.spec.ts.
+// TE-007: focus regions. F6 and Shift+F6 move keyboard focus between the regions of the shell
+// (SUITE §4, DESIGN §10.3): where Shift+F6 enters it from outside, and which element of a region
+// takes the focus. Adapted from the sprite editor's se-007-focus.spec.ts. The cycle through this
+// editor's regions is in te-065-keyboard.spec.ts; the rest of F6 and the Tab toggle of the bottom
+// panel are @ngne/editor-ui's, tested there.
 //
 // Which regions hold something focusable changes as features land, so the tests read the
 // cycle from the app and check its rules; the cases that need a particular content use
@@ -16,7 +17,6 @@ interface Stop {
     region: string;
     /** `data-testid` of the focused element, when it has one. */
     testId: string | null;
-    role: string | null;
 }
 
 /** Where keyboard focus is, or null when it is outside every region. */
@@ -28,7 +28,6 @@ function focusStop(page: Page): Promise<Stop | null> {
         return {
             region,
             testId: active.getAttribute("data-testid"),
-            role: active.getAttribute("role"),
         };
     });
 }
@@ -62,43 +61,6 @@ async function addRegion(page: Page, id: string, html: string): Promise<void> {
         { id, html },
     );
 }
-
-test("F6 and Shift+F6 cycle through the regions that can take focus, in shell order", async ({
-    page,
-}) => {
-    const errors = collectErrors(page);
-    await openEditor(page);
-    expect(await focusStop(page)).toBeNull();
-
-    const forward = await lap(page, "F6");
-    // The menu bar, the dock and the bottom panel hold controls; more regions join as
-    // features land.
-    expect(regionsOf(forward)).toEqual(
-        expect.arrayContaining(["menu-bar", "dock", "bottom-panel"]),
-    );
-    expect(regionsOf(forward)[0]).toBe("menu-bar");
-    // Each region once, in the order of the shell, then around again.
-    const shellOrder: readonly string[] = REGIONS;
-    expect(regionsOf(forward)).toEqual(shellOrder.filter((id) => regionsOf(forward).includes(id)));
-    expect((await focusStop(page))?.region).toBe("menu-bar");
-    await expect(menuTrigger(page, "File")).toBeFocused();
-
-    // Backwards the same regions in reverse.
-    const backward = await lap(page, "Shift+F6");
-    expect(regionsOf(backward)).toEqual([...regionsOf(forward)].reverse());
-
-    // A region with controls is entered at a control, not at the splitter on its edge.
-    expect(forward.find((stop) => stop.region === "dock")?.role).not.toBe("separator");
-    expect(forward.find((stop) => stop.region === "bottom-panel")?.role).toBe("tab");
-
-    // Focus moved by the keyboard shows the focus ring.
-    await expect(page.locator("html")).toHaveAttribute("data-modality", "keyboard");
-    const outline = await page.evaluate(
-        () => getComputedStyle(document.activeElement ?? document.body).outlineStyle,
-    );
-    expect(outline).toBe("solid");
-    expect(errors).toEqual([]);
-});
 
 test("with focus outside every region, Shift+F6 enters the last one", async ({ page }) => {
     await openEditor(page);
@@ -167,68 +129,4 @@ test("a region joins the cycle when it holds a focusable element", async ({ page
     await expect(page.getByTestId("marked")).toBeFocused();
     await page.keyboard.press("Shift+F6");
     await expect(page.getByTestId("only-splitter")).toBeFocused();
-});
-
-test("F6 also acts while a text field has focus", async ({ page }) => {
-    await openEditor(page);
-    await addRegion(page, "te007-field", '<input aria-label="Test field" data-testid="field" />');
-    const field = page.getByTestId("field");
-    await field.focus();
-    await page.keyboard.press("KeyA");
-    await page.keyboard.press("F6");
-    await expect(field).not.toBeFocused();
-    expect((await focusStop(page))?.region).toBe("menu-bar");
-    await page.keyboard.press("Shift+F6");
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue("a");
-});
-
-test("F6 does nothing while a menu is open", async ({ page }) => {
-    await openEditor(page);
-    await menuTrigger(page, "View").click();
-    const menu = page.getByRole("menu", { name: "View" });
-    await expect(menu).toBeVisible();
-    const before = await focusStop(page);
-    await page.keyboard.press("F6");
-    await page.keyboard.press("Shift+F6");
-    await expect(menu).toBeVisible();
-    expect(await focusStop(page)).toEqual(before);
-});
-
-test("Tab with the viewport focused hides and shows the bottom panel", async ({ page }) => {
-    const errors = collectErrors(page);
-    await openEditor(page);
-    const panel = region(page, "bottom-panel");
-    const viewport = region(page, "viewport");
-    const panelHeight = (await boxOf(panel)).height;
-    const viewportHeight = (await boxOf(viewport)).height;
-    expect(panelHeight).toBeGreaterThan(0);
-
-    const target = await addViewportFocus(page);
-    await target.focus();
-    await page.keyboard.press("Tab");
-    // The panel is gone and the viewport takes its rows; focus has not moved.
-    await expect(panel).toBeHidden();
-    expect((await boxOf(viewport)).height).toBe(viewportHeight + panelHeight);
-    await expect(target).toBeFocused();
-    expect(await page.evaluate(() => window.__ngneTest!.bottomPanel.getState().visible)).toBe(
-        false,
-    );
-
-    await page.keyboard.press("Tab");
-    await expect(panel).toBeVisible();
-    expect((await boxOf(panel)).height).toBe(panelHeight);
-    expect((await boxOf(viewport)).height).toBe(viewportHeight);
-    await expect(target).toBeFocused();
-
-    // Elsewhere Tab moves the focus: on a menu trigger, on a bottom-panel tab.
-    await menuTrigger(page, "File").focus();
-    await page.keyboard.press("Tab");
-    await expect(menuTrigger(page, "File")).not.toBeFocused();
-    await expect(panel).toBeVisible();
-    await panel.getByRole("tab", { name: "Tilesets" }).focus();
-    await page.keyboard.press("Tab");
-    await expect(panel.getByRole("tab", { name: "Tilesets" })).not.toBeFocused();
-    await expect(panel).toBeVisible();
-    expect(errors).toEqual([]);
 });

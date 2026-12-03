@@ -106,23 +106,6 @@ export async function addTextField(page: Page, regionId?: string): Promise<Locat
     return page.getByTestId("test-field");
 }
 
-/**
- * Adds the viewport's focus element (`data-viewport-focus`, which TE-013's viewport host
- * renders) to the viewport region and returns it, so a key bound for "viewport focused" can
- * be pressed there.
- */
-export async function addViewportFocus(page: Page): Promise<Locator> {
-    await page.evaluate(() => {
-        const target = document.createElement("div");
-        target.tabIndex = 0;
-        target.dataset.testid = "viewport-focus";
-        target.dataset.viewportFocus = "";
-        target.style.cssText = "width: 100%; height: 100%;";
-        document.querySelector('[data-region="viewport"]')?.append(target);
-    });
-    return page.getByTestId("viewport-focus");
-}
-
 /** Lets the timers Radix sets after a menu closes (focus return) run. */
 export function settleTimers(page: Page): Promise<void> {
     return page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));

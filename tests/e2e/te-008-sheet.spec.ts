@@ -4,7 +4,6 @@ import { formatChord } from "@ngne/editor-ui/commands";
 import { boxOf, collectErrors } from "./te-003-support";
 import type { Box } from "./te-003-support";
 import {
-    addTextField,
     menuItem,
     menuTrigger,
     openEditor,
@@ -15,9 +14,7 @@ import {
 import {
     dialogButton,
     expectShellUsable,
-    openPreferences,
     openShortcutSheet,
-    preferencesDialog,
     registerProbes,
     registryCommands,
     ringOf,
@@ -208,55 +205,6 @@ test("the sheet is grouped by menu, in the order of the menu bar and of each men
             .map((item) => item.dataset.command),
     );
     expect(withKey).toEqual(inGroup("Edit"));
-});
-
-test("? opens the shortcut sheet in the canvas context; in a text field it is typed", async ({
-    page,
-}) => {
-    const errors = collectErrors(page);
-    await openEditor(page);
-    const sheet = shortcutSheet(page);
-
-    // With nothing focused, and with a control focused.
-    await openShortcutSheet(page);
-    await page.keyboard.press("Escape");
-    await expect(sheet).toBeHidden();
-    await menuTrigger(page, "File").focus();
-    await page.keyboard.press("Shift+Slash");
-    await expect(sheet).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(sheet).toBeHidden();
-    await expect(menuTrigger(page, "File")).toBeFocused();
-
-    // DESIGN §10.3: not marked †. A text field takes the character and no sheet opens.
-    const text = await addTextField(page, "context-bar");
-    await text.focus();
-    await page.keyboard.press("Shift+Slash");
-    await expect(text).toHaveValue("?");
-    await settleTimers(page);
-    await expect(sheet).toHaveCount(0);
-    await text.evaluate((element) => element.remove());
-
-    // Not while a menu or a dialog is open: those handle their own keys.
-    const menu = await openMenu(page, "View");
-    await page.keyboard.press("Shift+Slash");
-    await settleTimers(page);
-    await expect(sheet).toHaveCount(0);
-    await expect(menu).toBeVisible();
-    await page.keyboard.press("Escape");
-    await openPreferences(page);
-    await dialogButton(preferencesDialog(page), "Close").focus();
-    await page.keyboard.press("Shift+Slash");
-    await settleTimers(page);
-    await expect(sheet).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(preferencesDialog(page)).toBeHidden();
-
-    // The sheet is such a dialog: a second "?" does not open another one.
-    await openShortcutSheet(page);
-    await page.keyboard.press("Shift+Slash");
-    await expect(page.getByRole("dialog")).toHaveCount(1);
-    expect(errors).toEqual([]);
 });
 
 test("the Edit menu opens the sheet and shows its key; focus returns to the menu", async ({

@@ -16,7 +16,6 @@ import {
     VIEW_PREFERENCES_STORAGE_KEY,
 } from "../../src/app/view/viewPreferences";
 import type { KeyValueStorage } from "@ngne/editor-ui/platform";
-import { formatHexColour, parseHexColour } from "@ngne/editor-ui/colour";
 import { createThemeStore, DEFAULT_THEME, persistedNames } from "@ngne/editor-ui";
 
 /** The theme's name for the editor's id (@ngne/editor-ui SPEC §5). */
@@ -307,28 +306,5 @@ describe("view preferences (SPEC §3)", () => {
         });
         const storage = memoryStorage({ [VIEW_PREFERENCES_STORAGE_KEY]: "{not json" });
         expect(createViewPreferenceStore(storage).getState().grid).toBe(true);
-    });
-});
-
-describe("hex colour text", () => {
-    it("writes a colour as #rrggbb", () => {
-        expect(formatHexColour(0x3a3a3a)).toBe("#3a3a3a");
-        expect(formatHexColour(0)).toBe("#000000");
-        expect(formatHexColour(0xff)).toBe("#0000ff");
-        expect(formatHexColour(0xffffff)).toBe("#ffffff");
-    });
-
-    it("reads #rrggbb, rrggbb and the short form, in either case", () => {
-        expect(parseHexColour("#3a3a3a")).toBe(0x3a3a3a);
-        expect(parseHexColour("C8C8C8")).toBe(0xc8c8c8);
-        expect(parseHexColour(" #FfFfFf ")).toBe(0xffffff);
-        expect(parseHexColour("#1af")).toBe(0x11aaff);
-        expect(parseHexColour("000")).toBe(0);
-    });
-
-    it("rejects text that is not a colour", () => {
-        for (const text of ["", "#", "#12", "#12345", "#1234567", "red", "#gggggg", "12 34 56"]) {
-            expect(parseHexColour(text), text).toBeNull();
-        }
     });
 });

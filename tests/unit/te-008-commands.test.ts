@@ -1,23 +1,27 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fuzzyScore } from "@ngne/editor-ui/commands";
-import { paletteEntries, runPaletteCommand } from "@ngne/editor-ui/commands";
-import { MAX_RECENT_COMMANDS, parseRecentCommands } from "@ngne/editor-ui/commands";
-import { createRecentCommandsStore, persistedNames } from "@ngne/editor-ui";
+import { paletteEntries } from "@ngne/editor-ui/commands";
 import { appCommands } from "../../src/app/editorUi";
 import { buildMenu } from "@ngne/editor-ui/commands";
 import type { MenuNode } from "@ngne/editor-ui/commands";
 import { plannedCommands } from "../../src/app/commands/planned.commands";
 import { createCommandRegistry } from "@ngne/editor-ui/commands";
 import type { CommandRegistry } from "@ngne/editor-ui/commands";
-import { EDITOR_CONTEXTS, MENU_BAR } from "../../src/app/commands/commandTypes";
+import {
+    EDITOR_CONTEXTS,
+    KEY_CONTEXTS,
+    MENU_BAR,
+    PANEL_SELECTOR,
+    STATE_CONTEXTS,
+} from "../../src/app/commands/commandTypes";
 import type {
     Command,
     CommandSpec,
     EditorContext,
     MenuBarMenu,
 } from "../../src/app/commands/commandTypes";
-import { resolveKey } from "@ngne/editor-ui/commands";
-import type { KeyEnvironment } from "@ngne/editor-ui/commands";
+import { nativeKeysOf, resolveKey } from "@ngne/editor-ui/commands";
+import type { FocusedElement, KeyEnvironment } from "@ngne/editor-ui/commands";
 import { OTHER_SHORTCUTS, shortcutGroups } from "@ngne/editor-ui/commands";
 import { SURFACE_IDS, surfaces } from "../e2e/harness/pageModules";
 
@@ -87,6 +91,41 @@ function registryOf(...specs: CommandSpec[]): Registry {
 
 afterEach(() => {
     surfaces.close();
+});
+
+describe("the key contexts of the editor (DESIGN §10.1)", () => {
+    it("are in the priority order of DESIGN §10.1, in the app's registry too", () => {
+        const order = ["text", "gesture", "markers", "panel", "canvas", "global"];
+        expect(KEY_CONTEXTS).toEqual(order);
+        expect(appCommands.contexts).toEqual(order);
+        // These two follow the editor's state; `panel` follows the focus.
+        expect(STATE_CONTEXTS).toEqual(["gesture", "markers"]);
+    });
+
+    it("the panel context applies in the bottom panel and in marked elements", () => {
+        expect(PANEL_SELECTOR).toBe('[data-region="bottom-panel"], [data-keymap-panel]');
+    });
+
+    it("a tab of the bottom panel keeps the arrow keys, Home and End", () => {
+        const tab: FocusedElement = {
+            tagName: "BUTTON",
+            isContentEditable: false,
+            getAttribute: (name) => (name === "role" ? "tab" : null),
+            hasAttribute: (name) => name === "role",
+            closest: () => null,
+        };
+        expect([...nativeKeysOf(tab)].sort()).toEqual([
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "End",
+            "Enter",
+            "Home",
+            "Space",
+            "Tab",
+        ]);
+    });
 });
 
 describe("the commands of TE-008 in the registry", () => {
@@ -203,9 +242,6 @@ describe("the commands of TE-008 in the registry", () => {
 });
 
 describe("the palette over the app's registry", () => {
-    /** The app's recent-commands name (@ngne/editor-ui SPEC §5); `null` keeps it in memory. */
-    const RECENT_COMMANDS = persistedNames("ngne-tilemap-editor").recentCommands;
-
     it("lists every command, in menu order, and finds one by a fuzzy query", () => {
         const all = paletteEntries(appCommands.list(), MENU_BAR, [], "");
         expect(all.map((entry) => entry.command.id).sort()).toEqual(
@@ -219,30 +255,6 @@ describe("the palette over the app's registry", () => {
         const found = paletteEntries(appCommands.list(), MENU_BAR, [], "cmdpal");
         expect(found[0]?.command.id).toBe("edit.commandPalette");
         expect(found[0]).toMatchObject({ title: "Command Palette…", group: "Edit" });
-    });
-
-    it("puts recent commands first and records a run", () => {
-        const recent = createRecentCommandsStore(null, RECENT_COMMANDS);
-        expect(runPaletteCommand(command("edit.shortcuts"), () => {}, recent.getState())).toBe(
-            true,
-        );
-        expect(surfaces.store.getState().open).toBe("shortcut-sheet");
-        expect(recent.getState().ids).toEqual(["edit.shortcuts"]);
-        const rows = paletteEntries(appCommands.list(), MENU_BAR, recent.getState().ids, "");
-        expect(rows[0]?.command.id).toBe("edit.shortcuts");
-    });
-
-    it("keeps at most eight recent commands, each once, and reads bad records as empty", () => {
-        const store = createRecentCommandsStore(null, RECENT_COMMANDS);
-        for (let index = 0; index < 12; index++) store.getState().record(`command-${index}`);
-        store.getState().record("command-11");
-        expect(MAX_RECENT_COMMANDS).toBe(8);
-        expect(store.getState().ids).toHaveLength(8);
-        expect(store.getState().ids[0]).toBe("command-11");
-        for (const stored of [undefined, null, 7, "edit.undo", {}, { ids: ["a"] }]) {
-            expect(parseRecentCommands(stored)).toEqual([]);
-        }
-        expect(parseRecentCommands(["a", 3, null, "", "b", "a"])).toEqual(["a", "b"]);
     });
 });
 

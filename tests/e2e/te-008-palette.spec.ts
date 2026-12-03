@@ -14,9 +14,7 @@ import {
 } from "./te-007-support";
 import {
     activeOption,
-    calls,
     expectShellUsable,
-    openFromEditMenu,
     openPalette,
     PALETTE_COMMAND,
     palette,
@@ -36,9 +34,10 @@ import {
 } from "./te-008-support";
 import type { Probe } from "./te-008-support";
 
-// TE-008: the command palette — Ctrl+K, fuzzy search over the command registry, shortcuts and
-// disabled state, Enter runs the active row, recent commands first and kept across a reload.
-// Adapted from the sprite editor's se-064-command-palette.spec.ts.
+// TE-008: the command palette — Ctrl+K, every command of the registry with its menu, shortcut and
+// disabled state, the recent commands under this editor's key, the menu bar's trigger. Search, the
+// arrow keys and the order of the rows are @ngne/editor-ui's, tested there. Adapted from the
+// sprite editor's se-064-command-palette.spec.ts.
 //
 // Commands these tests add are their own (ids "te008.…", outside the menus, with titles no
 // other command matches), so the tests keep their meaning as later tickets add commands.
@@ -175,173 +174,22 @@ test("the palette lists every command of the registry with its menu, its shortcu
     expect(errors).toEqual([]);
 });
 
-test("typing searches the commands fuzzily; arrow keys move through the rows; Enter runs the active one", async ({
+test("a command run from the palette is kept under this editor's recent-commands key and comes first after a reload", async ({
     page,
 }) => {
-    await openEditor(page);
-    await registerProbes(page, PROBES);
-    await openPalette(page);
-    const all = await paletteOptions(page).count();
-
-    // The search is fuzzy: letters in order, upper or lower case, any of them left out.
-    await page.keyboard.type("QUOK");
-    await expect(paletteOptions(page)).toHaveText([
-        "Quokka First",
-        "Quokka SecondCtrl+Alt+F9",
-        "Quokka Third (disabled)",
-    ]);
-    expect(all).toBeGreaterThan(3);
-    await paletteInput(page).fill("qkscd");
-    await expect(paletteOptions(page)).toHaveText(["Quokka SecondCtrl+Alt+F9"]);
-    // Every term of the query has to match; their order does not matter.
-    await paletteInput(page).fill("third quokka");
-    expect(await paletteIds(page)).toEqual(["te008.third"]);
-    await paletteInput(page).fill("quokka edit");
-    await expect(paletteOptions(page)).toHaveCount(0);
-    // The menu is searched with the title.
-    await paletteInput(page).fill("edit undo");
-    expect((await paletteIds(page))[0]).toBe("edit.undo");
-    await paletteInput(page).fill("");
-    await expect(paletteOptions(page)).toHaveCount(all);
-
-    // The first row is the active one; the search field names it for assistive technology.
-    await paletteInput(page).fill("quokka");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.first");
-    const activeId = () => activeOption(page).getAttribute("id");
-    await expect(paletteInput(page)).toHaveAttribute("aria-activedescendant", (await activeId())!);
-    await expect(paletteInput(page)).toHaveAttribute("aria-expanded", "true");
-    await expect(paletteInput(page)).toHaveAttribute(
-        "aria-controls",
-        (await paletteList(page).getAttribute("id"))!,
-    );
-
-    // Arrow keys move the active row and wrap around; focus stays in the search field.
-    await page.keyboard.press("ArrowDown");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.second");
-    await page.keyboard.press("ArrowDown");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.third");
-    await page.keyboard.press("ArrowDown");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.first");
-    await page.keyboard.press("ArrowUp");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.third");
-    await page.keyboard.press("ArrowUp");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.second");
-    await expect(paletteInput(page)).toBeFocused();
-    await expect(paletteInput(page)).toHaveValue("quokka");
-    await expect(activeOption(page)).toHaveCount(1);
-
-    // Enter runs the active row and closes the palette.
-    await page.keyboard.press("Enter");
-    await expect(palette(page)).toBeHidden();
-    await expect.poll(() => calls(page)).toEqual(["te008.second"]);
-    // The command's own key still runs it: the palette is one more way to the same command.
-    await page.keyboard.press("Control+Alt+F9");
-    expect(await calls(page)).toEqual(["te008.second", "te008.second"]);
-
-    // Enter on a disabled row does nothing; the palette stays open.
-    await openPalette(page);
-    await page.keyboard.type("quokka third");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "te008.third");
-    await page.keyboard.press("Enter");
-    await settleTimers(page);
-    await expect(palette(page)).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(palette(page)).toBeHidden();
-    expect(await calls(page)).toEqual(["te008.second", "te008.second"]);
-});
-
-test("a query that matches no command says so, and Enter does nothing", async ({ page }) => {
-    await openEditor(page);
-    await openPalette(page);
-    await expect(palette(page).getByRole("status")).toHaveText("");
-    await page.keyboard.type("no such command anywhere");
-    await expect(paletteOptions(page)).toHaveCount(0);
-    await expect(palette(page).getByRole("status")).toHaveText("No matching commands");
-    await expect(paletteInput(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(paletteInput(page)).not.toHaveAttribute("aria-activedescendant");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await settleTimers(page);
-    await expect(palette(page)).toBeVisible();
-    await expect(paletteInput(page)).toBeFocused();
-    await paletteInput(page).fill("undo");
-    await expect(activeOption(page)).toHaveAttribute("data-command", "edit.undo");
-});
-
-test("recent commands come first, newest first, and are remembered across a reload", async ({
-    page,
-}) => {
-    const errors = collectErrors(page);
     await openEditor(page);
     expect(await recentCommands(page)).toEqual([]);
-    await openPalette(page);
-    const initial = await paletteIds(page);
-    // Menu order while nothing is recent: File first.
-    expect(initial[0]).toBe("file.newProject");
-    await page.keyboard.press("Escape");
-    await expect(palette(page)).toBeHidden();
-
-    // Two commands run from the palette, one after the other.
     await runFromPalette(page, "edit.shortcuts");
     await expect(shortcutSheet(page)).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(shortcutSheet(page)).toBeHidden();
-    await runFromPalette(page, "focus.nextRegion");
-    await expect(menuTrigger(page, "File")).toBeFocused();
-    expect(await recentCommands(page)).toEqual(["focus.nextRegion", "edit.shortcuts"]);
+    expect(await recentCommands(page)).toEqual(["edit.shortcuts"]);
 
-    await openPalette(page);
-    const withoutRecent = initial.filter(
-        (id) => id !== "focus.nextRegion" && id !== "edit.shortcuts",
-    );
-    expect(await paletteIds(page)).toEqual([
-        "focus.nextRegion",
-        "edit.shortcuts",
-        ...withoutRecent,
-    ]);
-    // The newest is the active row: Enter repeats it.
-    await expect(activeOption(page)).toHaveAttribute("data-command", "focus.nextRegion");
-    // Running a recent command again moves it to the front; each command is listed once.
-    await paletteOption(page, "edit.shortcuts").click();
-    await expect(shortcutSheet(page)).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(shortcutSheet(page)).toBeHidden();
-    expect(await recentCommands(page)).toEqual(["edit.shortcuts", "focus.nextRegion"]);
-
-    // A command run from a menu or by its key is not a palette choice.
-    await openFromEditMenu(page, "edit.preferences", preferencesDialog(page));
-    await page.keyboard.press("Escape");
-    await expect(preferencesDialog(page)).toBeHidden();
-    const recent = ["edit.shortcuts", "focus.nextRegion"];
-    expect(await recentCommands(page)).toEqual(recent);
-
-    // While searching, the best match is first; recency decides between equal matches.
-    await registerProbes(page, PROBES);
-    const found = async (query: string) => {
-        await openPalette(page);
-        await page.keyboard.type(query);
-        const ids = await paletteIds(page);
-        await page.keyboard.press("Escape");
-        await expect(palette(page)).toBeHidden();
-        return ids;
-    };
-    expect(await found("quokka")).toEqual(["te008.first", "te008.second", "te008.third"]);
-    await runFromPalette(page, "te008.second");
-    expect(await found("quokka")).toEqual(["te008.second", "te008.first", "te008.third"]);
-    await runFromPalette(page, "te008.first");
-    expect(await found("quokka")).toEqual(["te008.first", "te008.second", "te008.third"]);
-    // "s" starts a word of Quokka Second only: the better match is ahead of the newer command.
-    expect(await found("quokka s")).toEqual(["te008.second", "te008.first", "te008.third"]);
-    expect(await recentCommands(page)).toEqual(["te008.first", "te008.second", ...recent]);
-
-    // The list is kept in localStorage: it is there after a reload. The commands of this test
-    // are not: an id the registry does not know is passed over.
     await page.reload();
     await openEditor(page);
-    expect((await recentCommands(page)).slice(0, 2)).toEqual(["te008.first", "te008.second"]);
+    expect(await recentCommands(page)).toEqual(["edit.shortcuts"]);
     await openPalette(page);
-    expect(await paletteIds(page)).toEqual([...recent, ...withoutRecent]);
-    expect(errors).toEqual([]);
+    expect((await paletteIds(page)).slice(0, 2)).toEqual(["edit.shortcuts", "file.newProject"]);
 });
 
 test("a chosen command runs after the palette has closed, where focus was; a dialog it opens returns focus there", async ({

@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 import { collectErrors, openShell, region, REGIONS } from "./te-003-support";
 import { openApp } from "./support/wait";
 
-// TE-003: the two full-window notices (SUITE §3, `se-design` §2 and §7).
+// TE-003: the WebGPU-required notice (SUITE §3, `se-design` §7), and no notice on a working shell.
+// The window-too-small notice of a small window is @ngne/editor-ui's, tested there.
 
 const webGpuNotice = (page: Page) => page.locator('[data-notice="webgpu-required"]');
 const tooSmallNotice = (page: Page) => page.locator('[data-notice="window-too-small"]');
@@ -85,45 +86,4 @@ test("with WebGPU available the shell renders without a notice or an error", asy
     await expect(webGpuNotice(page)).toHaveCount(0);
     await expect(tooSmallNotice(page)).toHaveCount(0);
     expect(errors).toEqual([]);
-});
-
-test("below 1280×720 the window-too-small notice replaces the layout", async ({ page }) => {
-    const errors = collectErrors(page);
-    await openShell(page, { width: 1280, height: 720 });
-    await expect(tooSmallNotice(page)).toHaveCount(0);
-    await expect(webGpuNotice(page)).toHaveCount(0);
-
-    for (const size of [
-        { width: 1279, height: 720 },
-        { width: 1280, height: 719 },
-        { width: 800, height: 600 },
-    ]) {
-        await page.setViewportSize(size);
-        const notice = tooSmallNotice(page);
-        await expect(notice).toBeVisible();
-        await expect(notice.getByRole("heading", { name: "Window too small" })).toBeVisible();
-        await expect(notice).toContainText("at least 1280 × 720");
-        await expect(notice).toContainText(`this one is ${size.width} × ${size.height}`);
-        expect(await notice.boundingBox()).toEqual({ x: 0, y: 0, ...size });
-        for (const id of REGIONS) await expect(region(page, id)).toBeHidden();
-        // One main landmark at a time: the notice, not the hidden viewport.
-        await expect(page.getByRole("main")).toHaveAttribute("data-notice", "window-too-small");
-    }
-
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(tooSmallNotice(page)).toHaveCount(0);
-    for (const id of REGIONS) await expect(region(page, id)).toBeVisible();
-    expect(errors).toEqual([]);
-});
-
-test("the shell keeps its state while the window is too small", async ({ page }) => {
-    await openShell(page, { width: 1280, height: 720 });
-    const maps = region(page, "dock").getByRole("button", { name: "Maps" });
-    await maps.click();
-    await expect(maps).toHaveAttribute("aria-expanded", "false");
-
-    await page.setViewportSize({ width: 1000, height: 700 });
-    await expect(tooSmallNotice(page)).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(maps).toHaveAttribute("aria-expanded", "false");
 });
