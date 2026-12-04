@@ -844,8 +844,10 @@ Export is accepted when, for the reference project and the FORMAT fixtures:
 3. A fixture NGNE game (`tests/fixtures/game`, `@ngne/core` 0.4.0) imports the exported
    `ngne-tilemap.ts`, draws every map at scale 1 and 3 with `pixelSnap` on, and its canvas readback
    equals the `core/compositor` reference pixel for pixel, for all 8 orientations of odd and even
-   tile sizes, a tile larger than the grid, a tile offset, a parallax layer and an opacity layer
-   (opacity within 1 per channel). At scale 1.25 (not seam-free, FORMAT §1.3) every drawn
+   tile sizes, a tile larger than the grid, a tile offset, a parallax layer, an opacity layer
+   (opacity within 1 per channel), and image layers repeated on X, on Y and on both, with parallax
+   and offsets, of images even on each repeated axis (one quad each) and of an image odd both
+   ways. At scale 1.25 (not seam-free, FORMAT §1.3) every drawn
    pixel's colour belongs to the tile drawn there: no texel of a neighbouring rectangle shows.
 
 ## 11. Generated runtime (`ngne-tilemap.ts`)
@@ -877,7 +879,9 @@ names).
 export class TilemapError extends Error { readonly code: TilemapErrorCode; readonly path: string }
 export function readTilemap(json: unknown, atlases: Readonly<Record<string, unknown>>): Tilemap;
 export function loadTilemap(name: TilemapName, signal?: AbortSignal): Promise<Tilemap>;
-export function assetsFor<A>(tilemap: Tilemap, imageAsset: (id: string, url: string) => A): readonly A[];
+export interface ImageSampling { readonly address: "repeat" }
+export function assetsFor<A>(tilemap: Tilemap,
+                             imageAsset: (id: string, url: string, sampling?: ImageSampling) => A): readonly A[];
 export function drawTilemap(frame: SpriteSink, tilemap: Tilemap, camera: { x: number; y: number },
                           options: DrawOptions): void;
 export function findLayer(tilemap: Tilemap, name: string): TilemapLayer | undefined;
@@ -904,7 +908,10 @@ export function invalidate(tilemap: Tilemap, layer: TileLayerData): void;
 - `assetsFor` returns one image asset per tileset and image of the tilemap, IDs
   `ngne-tilemap:<project>/<exportName>`. Definitions are cached at module level by ID, so every
   call returns the same objects (NGNE checks assets by identity). The game passes its engine's
-  `imageAsset`.
+  `imageAsset`. An image's asset is asked for with repeat addressing (`{ address: "repeat" }` as
+  `sampling`), a tileset's with no `sampling` (nearest and clamp). One asset per image serves the
+  layers that repeat it and those that do not: a layer that does not repeat draws the image once,
+  texture coordinates 0–1, and pixel snapping keeps every sample inside them.
 - `drawTilemap` (for `scene.render`):
   - Draws the visible tile and image layers, or those `options.layers` accepts, bottom to top.
     Map layer `i` (index in `tilemap.layers`) is drawn at engine `layer` `options.layer ?? 0` and
@@ -919,7 +926,13 @@ export function invalidate(tilemap: Tilemap, layer: TileLayerData): void;
     pause and freeze follow the game); all tiles share one clock from 0 (Tiled).
   - Alpha = layer opacity × `options.alpha` (default 1); `options.color` passes to every sprite.
   - Image layers draw their image at the layer's shift, as the whole even-sided PNG of the
-    export (FORMAT §3.4); repeat draws a grid of quads covering the view.
+    export (FORMAT §3.4). Along a repeated axis, copies one image apart cover the view. An image
+    even on each repeated axis is one quad over those copies: it starts on a copy's top-left
+    corner and spans whole copies, and its UVs run over as many (`u`, `v` 0; `uw`, `vh` the
+    copies along X and Y, 1 on an axis that does not repeat), which repeat addressing tiles. An
+    image odd on a repeated axis is one quad per copy, as its PNG's transparent column or row
+    would show between repeated copies (BRIEF D16). A view that needs more than 1,048,576
+    copies draws none of the image, reported once.
   - Within a layer, quads are emitted grouped by tileset, in row-major order inside a tileset,
     so NGNE batches them (ENGINE §4).
   - Never throws: a texture missing from `options.assets` (anything with `has(id)`, normally the
@@ -958,7 +971,7 @@ emitter (`core/runtime/emit.ts`), and its budget is ENGINE §6.
 
 The runtime declares structural types for what it uses (`SpriteSink` with
 `sprite(s: SpriteLike): void`, `SpriteLike` with NGNE's sprite fields). `Sprite`, `Frame.sprite`,
-`imageAsset(id, url)` and the setup `assets` map have the same shape in both supported versions,
+`imageAsset(id, url, sampling)` and the setup `assets` map have the same shape in both supported versions,
 `@ngne/core` 0.4.0 and 0.5.0 (BRIEF D15). `loadTilemap` uses `fetch`, `URL` and
 `import.meta.url`, which every NGNE game's settings allow (`module` `ESNext`, the `DOM` library).
 A compile test builds a fixture game against each version, installed in its own fixture folder
@@ -973,7 +986,9 @@ on this, which is all a new NGNE release has to keep:
   `rotation` (radians, clockwise), `texture`, `u`, `v`, `uw`, `vh`, `alpha`, `color`, `layer`,
   `depth`, drawn in scene → layer → depth → insertion order;
 - a texture named by the ID of the image asset that loaded it;
-- an asset map with `has(id)`, and an `imageAsset(id, url)` factory, both handed in by the game;
+- an asset map with `has(id)`, and an `imageAsset(id, url, sampling)` factory, both handed in by
+  the game, where `sampling` `{ address: "repeat" }` makes texture coordinates beyond 0–1 tile
+  the image and no `sampling` gives nearest and clamp;
 - nearest sampling, and pixel snapping that places an even-sized quad on whole pixels
   (FORMAT §1.3 placement). Every quad the runtime draws is even-sized at a whole-number scale,
   and 0.4.0 and 0.5.0 place it on the same pixels. They snap an odd size differently, so at
@@ -993,7 +1008,8 @@ ENGINE §5 is the architecture. Behaviour:
   integer scale (largest that fits, or chosen), play/pause, layer filter (all visible / this
   layer and below).
 - The scene draws the current map through `drawTilemap` from the same runtime source, with
-  atlases packed in memory by `core/pack` (no files), `pixelSnap` on and animations playing. Its
+  atlases packed in memory by `core/pack` (no files), images as the export writes them and
+  sampled as `assetsFor` asks (§11.2), `pixelSnap` on and animations playing. Its
   camera follows the viewport's centre.
 - The preview holds one `Tilemap` built from the project by `tilemapFor` and `readTilemap`, as a game
   would load it. A command's `touched` (§3) updates it before the next preview frame: changed

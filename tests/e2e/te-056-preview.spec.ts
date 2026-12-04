@@ -107,6 +107,25 @@ test("the readback equals the conformance reference at the chosen resolution and
     }
 });
 
+test("the readback of repeated image layers equals the conformance reference", async ({ page }) => {
+    // Images even on each repeated axis, drawn as one quad with repeat addressing, and an image
+    // odd both ways, drawn as copies (SPEC §11.2).
+    for (const map of ["images", "odd-images"]) {
+        await pageCall(page, "openProject", map);
+        await choose(page, "Preview resolution", "320 × 180");
+        await choose(page, "Preview scale", "2×");
+        await settled(page);
+        for (const centre of [
+            [96, 64],
+            [131, 47],
+        ] as const) {
+            await pageCall(page, "setViewCentre", ...centre);
+            const report = await pageCall<FrameReport>(page, "compareNextFrame");
+            expectMatch(report, `${map} centred on ${centre.join(", ")}`);
+        }
+    }
+});
+
 test("a painted cell appears in the next preview frame", async ({ page }) => {
     const report = await pageCall<FrameReport & { changed: boolean }>(
         page,

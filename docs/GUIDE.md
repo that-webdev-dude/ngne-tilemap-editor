@@ -179,9 +179,12 @@ imports nothing and supports `@ngne/core` 0.4.0 and 0.5.0. It gives the game:
   `readTilemap` throws nothing else. `loadTilemap` also rejects with an `Error` for an unknown
   name or an HTTP status that is not ok, and with what `fetch` rejects with when a request fails
   or is aborted.
-- `assetsFor(tilemap, imageAsset)`: the scene's assets for the map's tilesets and images.
+- `assetsFor(tilemap, imageAsset)`: the scene's assets for the map's tilesets and images. Pass
+  `@ngne/core`'s `imageAsset`: images are asked for with repeat addressing, its third argument.
 - `drawTilemap(frame, tilemap, camera, options)`: draws the visible layers in `scene.render`,
-  culled to the view, with parallax, opacity and tile animations at `options.elapsedMs`. Map layer
+  culled to the view, with parallax, opacity and tile animations at `options.elapsedMs`. A
+  repeated image layer is one sprite when the image's sides are even along the axes it repeats
+  on, and one sprite per copy otherwise. Map layer
   `i` is drawn at depth `i`, so a sprite at depth `i + 0.5` goes between layers `i` and `i + 1`.
 - Data: `findLayer`, `tileAt`, `classAt`, `propertyAt`, `grid` (a byte per cell where a property
   is set), `collisionShapes`, `collisionRects` (merged rectangles), `markers`, and `setCell` /

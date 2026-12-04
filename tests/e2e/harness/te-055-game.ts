@@ -27,6 +27,7 @@ import { createReferenceProject } from "../../support/referenceProject";
 //   `afterFrame`, is compared with the `core/compositor` reference of the same view.
 // - `checkColours`: condition 3 at a fractional scale. One tile layer drawn alone; every pixel
 //   has the clear colour or a colour of a tile whose quad lies under it.
+// - `quads`: the quads of one layer drawn alone, as the engine counts the frame's sprites.
 //
 // Animated tiles are drawn at `elapsedMs` 0, their first frame; the compositor draws the tile
 // itself. Every animated tile of the fixtures starts with itself, so the two agree.
@@ -45,6 +46,17 @@ export interface MapInfo {
     height: number;
     /** Indexes in the exported tilemap's `layers` of the visible tile layers. */
     tileLayers: number[];
+    /** The visible image layers that repeat. */
+    repeatedImages: RepeatedImage[];
+}
+
+/** An image layer that repeats on X, Y or both. */
+export interface RepeatedImage {
+    /** Index in the exported tilemap's `layers`. */
+    index: number;
+    name: string;
+    /** Even on each repeated axis, so the runtime draws it with repeat addressing (SPEC §11.2). */
+    even: boolean;
 }
 
 export interface FileData {
@@ -93,6 +105,7 @@ declare global {
             checkFiles(): Promise<FilesReport>;
             compare(view: View): Promise<DrawReport>;
             checkColours(view: View, layer: number): Promise<ColourReport>;
+            quads(view: View, layer: number): Promise<number>;
         };
     }
 }
@@ -164,6 +177,7 @@ let running: {
     height: number;
     diagnostics: string[];
     last: () => ImageData | null;
+    sprites: () => number;
 } | null = null;
 
 function need<T>(value: T | null, what: string): T {
@@ -178,18 +192,27 @@ function mapOf(name: string): ProjectMap {
 }
 
 async function exportFixture(id: FixtureId): Promise<{ files: FileData[]; maps: MapInfo[] }> {
-    project = await projectOf(id);
-    const files = exportFiles(project).map((file) => ({
+    const source = await projectOf(id);
+    project = source;
+    const files = exportFiles(source).map((file) => ({
         name: file.name,
         base64: base64(file.bytes),
     }));
-    const maps = project.maps.map((map): MapInfo => {
+    const maps = source.maps.map((map): MapInfo => {
         const tileLayers: number[] = [];
+        const repeatedImages: RepeatedImage[] = [];
         let index = 0;
         for (const { layer, ancestors } of walkLayers(map.layers)) {
             if (layer.type === "group") continue;
             const visible = layer.visible && ancestors.every((group) => group.visible);
             if (layer.type === "tile" && visible) tileLayers.push(index);
+            if (layer.type === "image" && visible && (layer.repeatX || layer.repeatY)) {
+                const image = source.images.find((item) => item.id === layer.imageId)!.pixels;
+                const even =
+                    (!layer.repeatX || image.width % 2 === 0) &&
+                    (!layer.repeatY || image.height % 2 === 0);
+                repeatedImages.push({ index, name: layer.name, even });
+            }
             index += 1;
         }
         return {
@@ -197,6 +220,7 @@ async function exportFixture(id: FixtureId): Promise<{ files: FileData[]; maps: 
             width: map.width * map.tileWidth,
             height: map.height * map.tileHeight,
             tileLayers,
+            repeatedImages,
         };
     });
     return { files, maps };
@@ -265,6 +289,7 @@ async function gameFor(view: View): Promise<NonNullable<typeof running>> {
     const scheduler = new ManualScheduler();
     const diagnostics: string[] = [];
     let last: ImageData | null = null;
+    let sprites = 0;
     const game = createTilemapGame({
         canvas,
         width,
@@ -280,12 +305,22 @@ async function gameFor(view: View): Promise<NonNullable<typeof running>> {
                 (error as { type?: unknown }).type === "overload";
             if (!overload) diagnostics.push(describeError(error));
         },
-        afterFrame() {
+        afterFrame(stats) {
             last = readCanvas(canvas);
+            sprites = stats.sprites;
         },
     });
     await game.start();
-    running = { game, scheduler, map, width, height, diagnostics, last: () => last };
+    running = {
+        game,
+        scheduler,
+        map,
+        width,
+        height,
+        diagnostics,
+        last: () => last,
+        sprites: () => sprites,
+    };
     return running;
 }
 
@@ -498,6 +533,12 @@ async function checkColours(view: View, layerIndex: number): Promise<ColourRepor
     return report;
 }
 
+/** The quads the game's frame holds when it draws the layer `layer` of `view` alone. */
+async function quads(view: View, layer: number): Promise<number> {
+    await draw(view, layer);
+    return need(running, "a draw").sprites();
+}
+
 const status = document.querySelector("#status");
-window.__te055 = { exportFixture, open, checkFiles, compare, checkColours };
+window.__te055 = { exportFixture, open, checkFiles, compare, checkColours, quads };
 if (status) status.textContent = "ready";

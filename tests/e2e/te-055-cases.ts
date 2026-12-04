@@ -122,6 +122,37 @@ export function conformanceTests(ratio: number): void {
                 }
             });
 
+            test("draws a repeated image even on each repeated axis as one quad", async ({
+                page,
+            }, testInfo) => {
+                const maps = await openFixture(page, testInfo, id);
+                for (const map of maps) {
+                    for (const image of map.repeatedImages) {
+                        for (const scale of [1, 3]) {
+                            const counts: number[] = [];
+                            for (const view of viewsOf(map, scale)) {
+                                counts.push(
+                                    await page.evaluate(
+                                        ({ request, index }) =>
+                                            window.__te055!.quads(request, index),
+                                        { request: view, index: image.index },
+                                    ),
+                                );
+                            }
+                            const label = `${map.name} ${image.name} at ${scale}`;
+                            // The quads per view, before and after, for the issue's record.
+                            testInfo.annotations.push({
+                                type: "quads",
+                                description: `${label}: ${counts.join(", ")}`,
+                            });
+                            // An image odd on a repeated axis keeps its copies (BRIEF D16), and
+                            // its pixels are checked by the draw above.
+                            if (image.even) expect.soft(counts, label).toEqual(counts.map(() => 1));
+                        }
+                    }
+                }
+            });
+
             test("at scale 1.25 shows in every pixel only colours of the tile drawn there", async ({
                 page,
             }, testInfo) => {

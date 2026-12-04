@@ -156,9 +156,10 @@ export overwrites it.
   `SPDX-License-Identifier: MIT-0`, puts the file under MIT-0, so games carry no notice for it.
 - **Assets:** one definition object per asset ID, cached at module level; IDs namespaced
   `ngne-tilemap:<export>/<tileset>`; `assetsFor(tilemap)` returns the flat list a scene puts in
-  `SceneDefinition.assets`.
+  `SceneDefinition.assets`, images asked for with repeat addressing.
 - **Draw:** `drawTilemap(frame, tilemap, camera, options)` for `scene.render`: view culling,
-  parallax, layer opacity, tile animation from an explicit elapsed-time argument, the 8
+  parallax, repeated image layers (one quad with repeat addressing when the image is even on
+  each repeated axis, one per copy otherwise), layer opacity, tile animation from an explicit elapsed-time argument, the 8
   flip/rotate orientations with integer placement corrections for odd tile sizes, render
   scale, tint/alpha, layer filtering. Quads are emitted layer by layer, grouped by tileset,
   with a common depth per layer. It never throws: tilesets missing from the scene's assets

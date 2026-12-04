@@ -485,7 +485,8 @@ export class PreviewSource {
             const image = project.images.find((each) => each.exportName === name);
             if (!image) throw new Error(`The tilemap names an image ${name} the project lacks.`);
             const id = previewTextureId(project, name);
-            textures.push({ id, pixels: evenImage(image.pixels) });
+            // Sampled as the runtime asks for an image's asset: with repeat addressing.
+            textures.push({ id, pixels: evenImage(image.pixels), repeat: true });
             key.push(`${id}#${this.#versionOf(image.pixels)}`);
         }
         const animations = new PlacedAnimations(parts);

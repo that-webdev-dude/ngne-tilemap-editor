@@ -26,7 +26,8 @@ import { createConformanceProject } from "../../support/conformanceProject";
 /** The map's background colour (opaque); no texel of the project has it. */
 export const CLEAR = 0x3b2b5e;
 const OPAQUE = 255;
-const MAP = "layers";
+/** The export name of the map the preview shows: the layers map unless `openProject` names one. */
+let mapName = "layers";
 
 function hooks() {
     const value = window.__ngneTest;
@@ -45,8 +46,8 @@ function project(): Project {
 }
 
 function map(): ProjectMap {
-    const found = project().maps.find((each) => each.exportName === MAP);
-    if (!found) throw new Error("te-056: no layers map");
+    const found = project().maps.find((each) => each.exportName === mapName);
+    if (!found) throw new Error(`te-056: no map ${mapName}`);
     return found;
 }
 
@@ -56,17 +57,18 @@ function layerId(name: string): number {
 }
 
 /**
- * Opens the reference export project on its layers map, with an opaque background and tile 0 of
- * the even tileset animated (itself for 100 ms, then tile 1 for 100 ms).
+ * Opens the reference export project on its layers map, or the map named, with an opaque
+ * background and tile 0 of the even tileset animated (itself for 100 ms, then tile 1 for 100 ms).
  */
-export function openProject(): { width: number; height: number } {
+export function openProject(name = "layers"): { width: number; height: number } {
+    mapName = name;
     const source = createConformanceProject();
     const even = source.tilesets.find((tileset) => tileset.exportName === "even")!;
     even.tiles[0]!.animation = [
         { tile: 0, ms: 100 },
         { tile: 1, ms: 100 },
     ];
-    const layers = source.maps.find((each) => each.exportName === MAP)!;
+    const layers = source.maps.find((each) => each.exportName === mapName)!;
     layers.backgroundColor = ((CLEAR << 8) | OPAQUE) >>> 0;
     const store = hooks().session;
     store.getState().replace({

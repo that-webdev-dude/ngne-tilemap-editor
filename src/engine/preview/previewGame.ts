@@ -4,6 +4,7 @@ import type { PixelBuffer } from "../../core/model";
 import { drawTilemap } from "../../core/runtime/runtime";
 import type { DrawOptions, Tilemap, TilemapLayer } from "../../core/runtime/runtime";
 import { readCanvas } from "../testing/readCanvas";
+import { REPEAT_SAMPLING } from "../viewport/imageLayers";
 import { bitmapFromPixels } from "../viewport/textures";
 import { DemandScheduler, ticksDelay, untilNextAnimationFrame, TICK_MS } from "./demandScheduler";
 
@@ -18,7 +19,8 @@ import { DemandScheduler, ticksDelay, untilNextAnimationFrame, TICK_MS } from ".
 // - The game's logical size is the preview resolution, fixed at creation (ENGINE §7): another
 //   resolution makes another game. Its canvas is shown at the display size the app sets.
 // - Textures reach the map scene as image assets whose loaders make bitmaps of in-memory
-//   pixels, under the IDs `drawTilemap` names them by (`ngne-tilemap:<project>/<name>`).
+//   pixels, under the IDs `drawTilemap` names them by (`ngne-tilemap:<project>/<name>`), an
+//   image's with repeat addressing, as the runtime asks for it (SPEC §11.2).
 //   NGNE has no in-scene uploads and keeps an asset by its ID (ENGINE §7), so new textures
 //   restart the map scene: it is popped, its assets are evicted once the pop is applied, and a
 //   scene with the new assets is prepared and pushed.
@@ -40,6 +42,11 @@ const RETRY_MS = 1000;
 export interface PreviewTexture {
     readonly id: string;
     readonly pixels: PixelBuffer;
+    /**
+     * Sampled with repeat addressing: an image's texture, which `drawTilemap` draws as one quad
+     * over the copies of a repeated layer (SPEC §11.2). Otherwise nearest with clamp.
+     */
+    readonly repeat?: boolean;
 }
 
 /** What the map scene draws. */
@@ -176,13 +183,14 @@ function messageOf(error: unknown): string {
 
 /** An image asset whose loader makes a bitmap of in-memory pixels (ENGINE §5). */
 function pixelAsset(texture: PreviewTexture): ImageAsset {
-    return {
+    const asset: ImageAsset = {
         id: texture.id,
         kind: "image",
         estimateBytes: () => texture.pixels.width * texture.pixels.height * 4,
         load: () => bitmapFromPixels(texture.pixels),
         dispose: (bitmap) => bitmap.close(),
     };
+    return texture.repeat === true ? { ...asset, sampling: REPEAT_SAMPLING } : asset;
 }
 
 export class PreviewGame {

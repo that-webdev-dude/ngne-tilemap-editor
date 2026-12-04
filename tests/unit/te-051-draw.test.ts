@@ -215,7 +215,7 @@ describe("drawTilemap geometry", () => {
         expect(map({ x: 40, y: 20 })).toEqual([[98, 97]]);
     });
 
-    it("draws an image at the layer's shift, and a repeated image as copies covering the view", () => {
+    it("draws an image at the layer's shift, and a repeated image as one quad over the copies covering the view", () => {
         const sky = (extra: Json, camera: { x: number; y: number }) =>
             draw(
                 stack((json) => Object.assign((json.layers as Json[])[3]!, extra)),
@@ -273,13 +273,18 @@ describe("drawTilemap geometry", () => {
         expect(Math.max(...boxes.map((box) => box.x1))).toBe(106.75);
         expect(Math.min(...boxes.map((box) => box.y0))).toBe(-21);
         expect(Math.max(...boxes.map((box) => box.y1))).toBe(27);
-        expect(boxes).toHaveLength(7 * 6);
+        // The 10 x 8 image is even: one quad over the 7 x 6 copies, its UVs over as many.
+        expect(quads).toEqual([
+            expect.objectContaining({ texture: SKY, x: 71.75, y: 3, width: 70, height: 48 }),
+        ]);
+        expect(quads[0]).toMatchObject({ u: 0, v: 0, uw: 7, vh: 6, rotation: 0 });
 
-        // One axis repeated: a row of copies at the image's own height.
+        // One axis repeated: a row of copies at the image's own height, as one quad.
         const row = sky({ repeatX: true }, { x: 3, y: 0 });
-        expect(row.map((quad) => [quad.x, quad.y])).toEqual(
-            [0, 1, 2, 3, 4, 5, 6].map((k) => [k * 10 + 5, 4]),
-        );
+        expect(row.map((quad) => [quad.x, quad.y, quad.width, quad.height])).toEqual([
+            [35, 4, 70, 8],
+        ]);
+        expect(row[0]).toMatchObject({ u: 0, v: 0, uw: 7, vh: 1 });
     });
 });
 

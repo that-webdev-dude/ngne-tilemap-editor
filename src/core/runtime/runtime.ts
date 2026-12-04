@@ -1209,39 +1209,71 @@ function imageName(layer: ImageLayerData): string {
     return layer.image.slice(0, -".png".length);
 }
 
+/**
+ * The sampling the runtime asks of an image's asset: repeat addressing, so texture coordinates
+ * beyond 0..1 tile the image. The shape of the engine's `TextureSampling` (`@ngne/core` 0.4.0
+ * and 0.5.0).
+ */
+export interface ImageSampling {
+    readonly address: "repeat";
+}
+
+/** The sampling of every image's asset. */
+const REPEAT_SAMPLING: ImageSampling = Object.freeze({ address: "repeat" });
+
+/**
+ * Whether an image layer draws its image with repeat addressing, as one quad: it repeats, and
+ * the image is even on each repeated axis. Its PNG then holds the image alone along those axes,
+ * so the texture repeats every `imageWidth` (`imageHeight`) pixels; an odd side's PNG has a
+ * transparent column or row more (FORMAT 5), which would show between copies.
+ */
+function repeatAddressed(layer: ImageLayerData): boolean {
+    if (!layer.repeatX && !layer.repeatY) return false;
+    return (
+        (!layer.repeatX || layer.imageWidth % 2 === 0) &&
+        (!layer.repeatY || layer.imageHeight % 2 === 0)
+    );
+}
+
 /** Asset definitions by ID, made once per module: NGNE checks assets by identity. */
 const assetDefinitions = new Map<string, unknown>();
 
 /**
  * The image assets a scene needs to draw `tilemap`: one per tileset and one per image, in that
  * order, each with the ID `ngne-tilemap:<project>/<export name>` and the URL of its PNG in this
- * folder. `imageAsset` is the game's engine's `imageAsset`; it is called once per ID for the
- * life of the module, so every call returns the same objects.
+ * folder. An image's asset is asked for with repeat addressing (`{ address: "repeat" }` as
+ * `sampling`), so one texture serves the layers that repeat it and those that do not: a layer
+ * that does not repeat draws the image once, texture coordinates 0..1, and pixel snapping keeps
+ * every sample inside them. `imageAsset` is the game's engine's `imageAsset`; it is called once
+ * per ID for the life of the module, so every call returns the same objects.
  */
 export function assetsFor<A>(
     tilemap: Tilemap,
-    imageAsset: (id: string, url: string) => A,
+    imageAsset: (id: string, url: string, sampling?: ImageSampling) => A,
 ): readonly A[] {
     const atlasUrls: Readonly<Record<string, AtlasUrls | undefined>> = ATLAS_URLS;
     const imageUrls: Readonly<Record<string, string | undefined>> = IMAGE_URLS;
     const assets: A[] = [];
     const listed = new Set<string>();
-    const add = (name: string, url: string) => {
+    const add = (name: string, url: string, image: boolean) => {
         const id = assetId(tilemap, name);
         if (listed.has(id)) return;
         listed.add(id);
-        if (!assetDefinitions.has(id)) assetDefinitions.set(id, imageAsset(id, url));
+        if (!assetDefinitions.has(id)) {
+            const asset = image ? imageAsset(id, url, REPEAT_SAMPLING) : imageAsset(id, url);
+            assetDefinitions.set(id, asset);
+        }
         assets.push(assetDefinitions.get(id) as A);
     };
     for (const tileset of tilemap.tilesets) {
         const urls = Object.hasOwn(atlasUrls, tileset.name) ? atlasUrls[tileset.name] : undefined;
-        add(tileset.name, urls?.png ?? `${tileset.name}.png`);
+        add(tileset.name, urls?.png ?? `${tileset.name}.png`, false);
     }
     for (const layer of tilemap.layers) {
         if (layer.type !== "image") continue;
         const name = imageName(layer);
         const url = Object.hasOwn(imageUrls, name) ? imageUrls[name] : undefined;
-        add(name, url ?? layer.image);
+        add(name, url ?? layer.image, true);
     }
     return assets;
 }
@@ -2127,13 +2159,21 @@ function cellsOf(
     return cells;
 }
 
-/** Most copies of one image a frame draws; a view that needs more draws none of them. */
+/**
+ * Most copies of one image a frame draws or spans with one quad; a view that needs more draws
+ * none of them.
+ */
 const MAX_IMAGE_COPIES = 1_048_576;
 
 /**
  * The image of an image layer with its top-left corner at the layer's shift; a repeated axis
- * as a row of copies covering the view. Positions in map pixels, as `drawLayers` gives them.
- * False when covering the view would take more than `MAX_IMAGE_COPIES` copies.
+ * covers the view with copies one image apart. Positions in map pixels, as `drawLayers` gives
+ * them. False when covering the view would take more than `MAX_IMAGE_COPIES` copies.
+ *
+ * A layer drawn with repeat addressing (`repeatAddressed`) is one quad over the copies that
+ * cover the view, its UVs running over as many copies; any other layer is one quad per copy.
+ * Either way a quad starts on a copy's top-left corner and spans whole copies of the even-sided
+ * PNG, so pixel snapping places it on the same pixels as the copies, on every supported engine.
  */
 function drawImage(
     frame: SpriteSink,
@@ -2162,17 +2202,33 @@ function drawImage(
     } else if (shiftY + height <= view.y || shiftY >= view.y + view.height) {
         return true;
     }
-    if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= MAX_IMAGE_COPIES)) return false;
+    const columns = x1 - x0 + 1;
+    const rows = y1 - y0 + 1;
+    if (!(columns * rows <= MAX_IMAGE_COPIES)) return false;
     // The exported PNG has even sides, the extra column and row transparent (FORMAT 3.4, 5): the
     // whole PNG is drawn, its top-left corner on the image's, as pixel snapping places an
     // even-sized quad on the same pixels on every supported engine.
     const evenWidth = width + (width % 2);
     const evenHeight = height + (height % 2);
-    sprite.width = evenWidth * scale;
-    sprite.height = evenHeight * scale;
     sprite.rotation = 0;
     sprite.u = 0;
     sprite.v = 0;
+    if (repeatAddressed(layer)) {
+        // Along a repeated axis the image is even, so the PNG is the image: a quad of `columns`
+        // images with UVs over `columns` copies shows the copies of the grid below.
+        const quadWidth = layer.repeatX ? columns * width : evenWidth;
+        const quadHeight = layer.repeatY ? rows * height : evenHeight;
+        sprite.width = quadWidth * scale;
+        sprite.height = quadHeight * scale;
+        sprite.uw = layer.repeatX ? columns : 1;
+        sprite.vh = layer.repeatY ? rows : 1;
+        sprite.x = (shiftX + x0 * width + quadWidth / 2) * scale;
+        sprite.y = (shiftY + y0 * height + quadHeight / 2) * scale;
+        frame.sprite(sprite);
+        return true;
+    }
+    sprite.width = evenWidth * scale;
+    sprite.height = evenHeight * scale;
     sprite.uw = 1;
     sprite.vh = 1;
     for (let row = y0; row <= y1; row += 1) {
@@ -2308,7 +2364,8 @@ function drawLayers(
  * parallax shift, and only tiles that can show in it are drawn. Animated tiles show the frame
  * at `options.elapsedMs`. Each layer draws at its opacity times `options.alpha`, every sprite
  * with `options.color`. An image layer draws its image at the layer's shift, a repeated axis as
- * copies covering the view.
+ * copies covering the view: one quad with repeating UVs when the image is even on each repeated
+ * axis, one quad per copy otherwise.
  *
  * Within a layer, quads come grouped by tileset, row by row, so the engine batches them; every
  * call of `frame.sprite` gets the same sprite object, changed in place. The tile layers' current

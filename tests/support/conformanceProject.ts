@@ -13,7 +13,9 @@ import { sha256Hex } from "./sha256";
 // The reference export project of the TE-055 conformance tests (SPEC §10.3): every orientation
 // of odd and even tile sizes, a tile odd on one side only, a tile larger than the grid, a tile
 // offset, a parallax layer, an opacity layer (a group's and a layer's opacity together), an image
-// layer of odd size, markers, properties and collision. The grid is 16 × 16 px throughout.
+// layer of odd size, image layers repeated on X, on Y and on both (images even on each repeated
+// axis, and an image odd both ways), markers, properties and collision. The grid is 16 × 16 px
+// throughout.
 // Deterministic and plain ECMAScript with no Node import, so E2E pages load it.
 //
 // Every texel says where it comes from: red rises with its column, blue with its row, and green
@@ -358,6 +360,101 @@ function layersMap(id: string, imageId: string): ProjectMap {
     return map;
 }
 
+/**
+ * An image of the image maps: transparent but for every third texel along a diagonal, so the
+ * layers below show through. Red rises with the column and blue with the row, `green` tells the
+ * images apart, and every row and column has a texel that is not transparent, so a copy one
+ * pixel off or a gap between copies shows. One texel in four of those is half transparent.
+ */
+function sparsePixels(width: number, height: number, green: number): PixelBuffer {
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+            if ((x + 2 * y) % 3 !== 0) continue;
+            const at = (y * width + x) * 4;
+            data[at] = 30 + x * 37;
+            data[at + 1] = green;
+            data[at + 2] = 30 + y * 41;
+            data[at + 3] = (x + y) % 4 === 3 ? 128 : 255;
+        }
+    }
+    return { width, height, data };
+}
+
+interface ImageLayerSpec {
+    name: string;
+    image: string;
+    repeatX: boolean;
+    repeatY: boolean;
+    offset: readonly [number, number];
+    parallax: readonly [number, number];
+}
+
+/** An image layer of an image map: `repeat` names its repeated axes. */
+function imageLayerSpec(
+    name: string,
+    image: string,
+    repeat: "" | "x" | "y" | "xy",
+    offset: readonly [number, number],
+    parallax: readonly [number, number] = [1, 1],
+): ImageLayerSpec {
+    return {
+        name,
+        image,
+        repeatX: repeat.includes("x"),
+        repeatY: repeat.includes("y"),
+        offset,
+        parallax,
+    };
+}
+
+/** A map of image layers alone, bottom to top as given. */
+function imageMap(
+    id: string,
+    name: string,
+    exportName: string,
+    layers: readonly ImageLayerSpec[],
+): ProjectMap {
+    const map = emptyMap(id, name, exportName, 12, 8);
+    layers.forEach((spec, index) => {
+        const layer = createImageLayer(index + 1, spec.name, spec.image);
+        layer.repeatX = spec.repeatX;
+        layer.repeatY = spec.repeatY;
+        [layer.offsetX, layer.offsetY] = spec.offset;
+        [layer.parallaxX, layer.parallaxY] = spec.parallax;
+        map.layers.push(layer);
+    });
+    map.nextLayerId = layers.length + 1;
+    return map;
+}
+
+/**
+ * The images map: images even on each repeated axis, repeated on X, on Y and on both, with
+ * parallax and offsets, so the runtime draws each as one quad; and the even image `tile` also
+ * drawn by a layer that does not repeat. Images by export name.
+ */
+function evenImagesMap(id: string, images: Readonly<Record<string, string>>): ProjectMap {
+    const tile = images.tile!;
+    return imageMap(id, "Images", "images", [
+        imageLayerSpec("Both", tile, "xy", [-2, 1], [0.25, 0.5]),
+        imageLayerSpec("Across", tile, "x", [3, 10], [0.5, 1]),
+        imageLayerSpec("Down", tile, "y", [40, -3], [1, 0.75]),
+        imageLayerSpec("Band", images.band!, "x", [1, 90], [1, 0.5]),
+        imageLayerSpec("Post", images.post!, "y", [150, 5], [0.5, 1]),
+        imageLayerSpec("Still", tile, "", [100, 60]),
+    ]);
+}
+
+/** The odd images map: an image odd both ways, repeated on X, on Y and on both. */
+function oddImagesMap(id: string, images: Readonly<Record<string, string>>): ProjectMap {
+    const dots = images.dots!;
+    return imageMap(id, "Odd images", "odd-images", [
+        imageLayerSpec("Both", dots, "xy", [1, 2], [0.5, 0.5]),
+        imageLayerSpec("Across", dots, "x", [0, 40], [0.75, 1]),
+        imageLayerSpec("Down", dots, "y", [60, 0], [1, 0.25]),
+    ]);
+}
+
 /** The TE-055 reference export project. */
 export function createConformanceProject(): Project {
     const newId = sequentialIds("conformance-");
@@ -407,13 +504,22 @@ export function createConformanceProject(): Project {
         orientationMap(newId(), mixedSpec, 0, 2),
         layersMap(newId(), image.id),
     ];
+    // Made after the rest, so the IDs above stay as they were.
+    const sparse = [
+        { name: "Tile", exportName: "tile", pixels: sparsePixels(6, 4, 40) },
+        { name: "Band", exportName: "band", pixels: sparsePixels(6, 3, 90) },
+        { name: "Post", exportName: "post", pixels: sparsePixels(3, 4, 140) },
+        { name: "Dots", exportName: "dots", pixels: sparsePixels(5, 3, 190) },
+    ].map((spec) => ({ id: newId(), ...spec }));
+    const ids = Object.fromEntries(sparse.map((item) => [item.exportName, item.id]));
+    maps.push(evenImagesMap(newId(), ids), oddImagesMap(newId(), ids));
     return {
         id: projectId,
         name: "Conformance",
         exportName: "conformance",
         maps,
         tilesets,
-        images: [image],
+        images: [image, ...sparse],
         exportSettings: { exportOnSave: false },
         properties: [{ name: "version", type: "int", value: 1 }],
     };
