@@ -12,6 +12,10 @@
   image with repeat addressing, as `imageAsset(id, url, { address: "repeat" })`: pass
   `@ngne/core`'s `imageAsset` (0.4.0 or 0.5.0). The game preview draws image layers the same
   way.
+- `drawTilemap` keeps `options.scale` for a render scale, unchanged. Scale a map with it rather
+  than with the scene camera's `zoom`: with `pixelSnap`, a camera zoom of 3 or 5 can draw
+  neighbouring tiles a pixel apart, while `options.scale` keeps them together at every
+  whole-number scale.
 
 ## 1.2.0 – 2026-12-01
 

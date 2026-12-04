@@ -135,8 +135,11 @@ transparent column `15..16`. Flipped horizontally the quad centre is `(7, 8)`: t
 `−1..15`, the transparent column lands on `−1..0`, and the content again covers `0..15`.
 Rotated 90° clockwise the quad centre is `(7, 8)` as well.
 
-A render scale `s` multiplies every position and size above. The result is seam-free only for
-whole-number `s` ([ENGINE.md](ENGINE.md) §7).
+A render scale `s` multiplies every position and size above, before the renderer snaps them.
+The result is seam-free only for whole-number `s` ([ENGINE.md](ENGINE.md) §7), and only when the
+positions are scaled first: NGNE's camera zoom snaps each quad's distance from the camera on its
+own, which can put neighbouring tiles a pixel apart at some whole-number zooms ([BRIEF.md](BRIEF.md)
+D17).
 
 ### 1.4 Property
 

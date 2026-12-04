@@ -268,6 +268,8 @@ await app.start(await app.game.prepare(await overworld(), { key: "overworld" }))
 `options.scale` for a render scale (world units are then map pixels × scale; tiles meet without
 seams at whole-number scales), `options.layers` to choose layers, and `options.report` to receive
 the warning for a tileset missing from the scene's assets; `drawTilemap` itself never throws.
+Scale the map with `options.scale` and leave the scene camera's `zoom` at 1: with `pixelSnap`,
+a camera zoom of 3 or 5 can draw neighbouring tiles a pixel apart.
 
 ## Import a Tiled map
 

@@ -919,6 +919,11 @@ export function invalidate(tilemap: Tilemap, layer: TileLayerData): void;
     layers `i` and `i + 1`.
   - World units are map pixels × `options.scale` (default 1). The view is `camera` plus
     `options.viewWidth × options.viewHeight`; its centre gives the parallax shift (FORMAT §3.4).
+  - The render scale multiplies every quad's position and size before the engine places it; the
+    scene camera's `zoom` stays 1. NGNE's `Camera.zoom` would scale them too, but with
+    `pixelSnap` it rounds each quad's distance from the camera on its own, so at zoom 3 or 5
+    neighbouring tiles can land a render pixel apart; through `options.scale` they meet at every
+    whole-number scale (BRIEF D17, ENGINE §7).
   - Culls to the view: a tile is skipped only when none of its pixels can be in view (tiles larger
     than the grid and tile offsets widen the scanned cell range).
   - Orientation and placement: FORMAT §1.2 and §1.3, odd-size corrections included.
