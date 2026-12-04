@@ -206,7 +206,7 @@ and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
   chunks are composited again (§4). Owner: the initial build's longest task (§7) is accepted
   for v1.0.0 (2026-11-12), at 28.6 / 23.2 ms on 0.3.1 for v1.0.1 (2026-11-15), at
   20.9 / 19.0 ms on 0.4.0 for v1.1.0 (2026-11-19) and, at 20.1 / 18.0 ms, for v1.2.0
-  (2026-12-01). Chrome traces name the task as the first full live-tier frame (§7); the owner
+  (2026-12-01) and v1.3.0 (2026-12-04). Chrome traces name the task as the first full live-tier frame (§7); the owner
   accepts that frame as a budget exception (2026-12-03). The exception does not cover the game
   preview's tasks in the same build (§7).
 - Tab switch: `te-031-tab-switch-{fit,100}`. Two open tabs each hold the reference map; a switch
@@ -241,7 +241,8 @@ and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
   most of the load. The loads took 208–224 ms on Intel UHD and 736–2,503 ms on the RTX 4060: the
   first load 2,503 ms, of which 2,482 ms before the shell showed, one more 1,343 ms, the others
   736–841 ms. Owner: the RTX 4060's over-budget maximum is accepted as recorded for the move onto
-  `@ngne/editor-ui` 0.1.0 (2026-11-27, #19); its cause is not identified.
+  `@ngne/editor-ui` 0.1.0 (2026-11-27, #19) and for v1.3.0 (2026-12-04); its cause is not
+  identified.
 
 ### Game runtime budget
 
@@ -256,7 +257,9 @@ fixture game (`tests/fixtures/game`, the app's `@ngne/core`) imports the exporte
 reference map under a stacked HUD scene of 200 sprites, `pixelSnap` on, the camera panning
 48 × 27 px/s; 10 s after 2 s, on `requestAnimationFrame`. Sprites per frame 4,664 and 66,992,
 17 draw calls. Raw data: `te-055-runtime-{480x270,1920x1080}-{intel-uhd,rtx-4060}.json` in
-[evidence/](evidence/).
+[evidence/](evidence/). Owner: both rows are accepted for v1.3.0 (2026-12-04) as recorded,
+without a new measurement of the runtime's repeat addressing for image layers (#15); the
+reference map has no image layer.
 
 The worst case leaves ~6 ms of a 60 Hz frame for game updates. A runtime option that
 pre-composites static layers into chunk textures (as the editor's chunk tier does) is the

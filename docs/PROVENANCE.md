@@ -48,7 +48,7 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `LICENSE` | `LICENSE` | verbatim | `ea5c91d` | `4d21bde6e4b9d15aafd5e507b3222205aa1ed73c3546650c524a3bf75685305a` | |
 | `eslint.config.js` | `eslint.config.js` | adapt | `ea5c91d` | | `src/core/sprite` imports only itself, `fflate` and `fast-png`; only `src/core` imports `src/core/sprite` (DESIGN §3.1) |
 | `index.html` | `index.html` | adapt | `ea5c91d` | | Title and description (SUITE §1); favicon `icons/icon-192.png` (TE-066) |
-| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.2.0` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.4.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
+| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.3.0` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.4.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
 | `playwright.config.ts` | `playwright.config.ts` | verbatim | `ea5c91d` | `c54d185e32b18fb3e05cee6fd7c72f924ec93eaaf51d5f36ceaf32d84b03b7a6` | |
 | `scripts/check-links.mjs` | `scripts/check-links.mjs` | adapt | `ea5c91d` | | Reads the tracked paths from the git index file (versions 2–4) instead of running `git ls-files`; HTML tags and links in headings, closing hashes, code fences, reference definitions and link labels read by linear scans instead of backtracking regular expressions, with the same results; `check` and `destination` split into helpers |
 | `scripts/icons.ts` | `scripts/icons.ts` | adapt | `ea5c91d` | | The mark is a 2 × 2 tile grid (its lines, the top-left tile painted) instead of "N" (SUITE §1); the drift test is `te-066-pwa.test.ts` |
@@ -491,6 +491,17 @@ Earlier rewrites without a recorded separation:
   editor (`tests/e2e/harness/te-007-chords.tsx`) has its row. `npm run check` passed. No full
   audit (Owner decisions, 2026-12-01). Audited revision: `4e0fdf9`, with the delta to `06737aa`
   checked.
+- 2026-12-04: release delta check `06737aa..8dbb844` before v1.3.0, with the release's version
+  strings. No upstream row added and no bundled dependency changed; `package.json` and its
+  lockfile changed only in the version. The notices file is unchanged. The runtime compile
+  matrix dropped its vendored `ngne` 0.1.0 package and the fixtures of `@ngne/core` 0.2.2 and
+  0.3.0, and gained one of 0.5.0 (the owner's own, not bundled). Of the files with a row in
+  this document, `src/core/runtime/runtime.ts`, `src/engine/preview/previewGame.ts` and
+  `tests/e2e/te-065-support.ts` changed outside the parts their rows record; the rows of the
+  adapted tests changed with #22. No added line names an upstream's source. The verbatim rows
+  match the sprite editor (`npm run drift`: 71 rows, none changed). `npm run check` passed. No
+  full audit: no new upstream, no new derivation and no bundled code of unclear origin.
+  Audited revision: `4e0fdf9`, with the delta to `8dbb844` checked.
 
 ### Findings
 

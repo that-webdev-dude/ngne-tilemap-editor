@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 – 2026-12-04
 
 - The export and the generated `ngne-tilemap.ts` support `@ngne/core` 0.4.0 and 0.5.0. Support
   for `ngne` 0.1.0 and `@ngne/core` 0.2.x and 0.3.0 is dropped. A game on one of them moves to
   0.4.0 or 0.5.0 before it takes a new export.
-- The exported files are unchanged, except for a comment in `ngne-tilemap.ts`.
+- Project files and the exported tilemaps and atlases are unchanged; `ngne-tilemap.ts` changes
+  as below.
 - `ngne-tilemap.ts` draws a repeated image layer as one sprite with repeat addressing when the
   image's sides are even along the axes it repeats on, with the same pixels as before; an image
   with an odd side on a repeated axis is still drawn copy by copy. `assetsFor` asks for every
