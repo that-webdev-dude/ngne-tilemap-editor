@@ -92,7 +92,9 @@ class Reader {
         if (named !== undefined) return named;
         const hex = /^#x([0-9a-fA-F]{1,6})$/.exec(body);
         const dec = /^#(\d{1,7})$/.exec(body);
-        const code = hex ? parseInt(hex[1]!, 16) : dec ? parseInt(dec[1]!, 10) : -1;
+        let code = -1;
+        if (hex) code = Number.parseInt(hex[1]!, 16);
+        else if (dec) code = Number.parseInt(dec[1]!, 10);
         if (code < 0 || code > 0x10ffff) this.fail(`the reference &${body}; is unknown`);
         return String.fromCodePoint(code);
     }
@@ -122,16 +124,7 @@ class Reader {
                 this.skip(1);
                 break;
             }
-            const key = this.name();
-            this.skipSpace();
-            this.expect("=");
-            this.skipSpace();
-            const quote = this.text[this.at];
-            if (quote !== '"' && quote !== "'") this.fail(`attribute ${key} is not quoted`);
-            this.skip(1);
-            if (Object.hasOwn(attributes, key)) this.fail(`attribute ${key} is repeated`);
-            // XML normalises white space characters in attribute values to spaces (§3.3.3).
-            attributes[key] = this.decode(this.until(quote, "attribute").replace(/[\t\n\r]/g, " "));
+            this.attribute(attributes);
         }
         const element: XmlElement = { name, attributes, children: [], text: "" };
         for (;;) {
@@ -143,18 +136,38 @@ class Reader {
                 this.expect(">");
                 return element;
             }
-            if (this.startsWith("<!--")) this.until("-->", "comment");
-            else if (this.startsWith("<![CDATA[")) {
-                this.skip(9);
-                element.text += this.until("]]>", "CDATA section");
-            } else if (this.startsWith("<?")) this.until("?>", "processing instruction");
-            else if (this.startsWith("<")) element.children.push(this.element());
-            else {
-                const end = this.text.indexOf("<", this.at);
-                const raw = this.text.slice(this.at, end < 0 ? this.text.length : end);
-                this.skip(raw.length);
-                element.text += this.decode(raw);
-            }
+            this.content(element);
+        }
+    }
+
+    /** Reads one `key="value"` attribute at the current place into `attributes`. */
+    private attribute(attributes: Record<string, string>): void {
+        const key = this.name();
+        this.skipSpace();
+        this.expect("=");
+        this.skipSpace();
+        const quote = this.text[this.at];
+        if (quote !== '"' && quote !== "'") this.fail(`attribute ${key} is not quoted`);
+        this.skip(1);
+        if (Object.hasOwn(attributes, key)) this.fail(`attribute ${key} is repeated`);
+        // XML normalises white space characters in attribute values to spaces (§3.3.3).
+        attributes[key] = this.decode(this.until(quote, "attribute").replace(/[\t\n\r]/g, " "));
+    }
+
+    /** Reads one piece of `element`'s content at the current place: a comment, CDATA, a
+     * processing instruction, a child element or text. */
+    private content(element: XmlElement): void {
+        if (this.startsWith("<!--")) this.until("-->", "comment");
+        else if (this.startsWith("<![CDATA[")) {
+            this.skip(9);
+            element.text += this.until("]]>", "CDATA section");
+        } else if (this.startsWith("<?")) this.until("?>", "processing instruction");
+        else if (this.startsWith("<")) element.children.push(this.element());
+        else {
+            const end = this.text.indexOf("<", this.at);
+            const raw = this.text.slice(this.at, end < 0 ? this.text.length : end);
+            this.skip(raw.length);
+            element.text += this.decode(raw);
         }
     }
 }

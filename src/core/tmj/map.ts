@@ -238,11 +238,14 @@ function usedBounds(
     return bounds;
 }
 
+/** No change to a layer's offset. */
+const NO_SHIFT: Readonly<{ x: number; y: number }> = Object.freeze({ x: 0, y: 0 });
+
 /** The common members of a layer (FORMAT §2.5 Layer). `shift` moves an image layer's offset. */
 function convertBase(
     raw: JsonObject,
     context: Context,
-    shift: { x: number; y: number } = { x: 0, y: 0 },
+    shift: Readonly<{ x: number; y: number }> = NO_SHIFT,
 ): LayerBase {
     const what = layerWhat(raw);
     const where = locate(raw);
@@ -303,6 +306,35 @@ function convertBase(
     };
 }
 
+/**
+ * Puts cell `index` of `block` into `cells` and says what became of it: empty, dropped
+ * outside the map, or placed (`bit28` when its bit 28 was cleared). Throws `TmjError` ("gid")
+ * when its GID names no tile of the map's tilesets.
+ */
+function placeCell(
+    raw: JsonObject,
+    context: Context,
+    cells: CellStore,
+    block: CellBlock,
+    index: number,
+): "empty" | "outside" | "bit28" | "placed" {
+    const decoded = decodeGid(block.cells[index]!, context.firstGids);
+    if (decoded.kind === "empty") return "empty";
+    const x = block.x + (index % block.width) + context.dx;
+    const y = block.y + Math.floor(index / block.width) + context.dy;
+    if (decoded.kind === "invalid") {
+        throw new TmjError(
+            "gid",
+            `${layerWhat(raw)}: GID ${decoded.gid} at cell (${x}, ${y}) names no tile ` +
+                "of the map's tilesets.",
+        );
+    }
+    if (x < 0 || y < 0 || x >= context.width || y >= context.height) return "outside";
+    context.used[decoded.tileset]!.add(decoded.tileId);
+    cells.set(x, y, cellValue(decoded.tileset + 1, decoded.tileId, decoded.orientation));
+    return decoded.bit28 ? "bit28" : "placed";
+}
+
 function convertTileLayer(raw: JsonObject, context: Context): Layer {
     const base = convertBase(raw, context);
     const where = locate(raw);
@@ -311,24 +343,9 @@ function convertTileLayer(raw: JsonObject, context: Context): Layer {
     let outside = 0;
     for (const block of context.blocks.get(raw) ?? []) {
         for (let index = 0; index < block.cells.length; index += 1) {
-            const decoded = decodeGid(block.cells[index]!, context.firstGids);
-            if (decoded.kind === "empty") continue;
-            const x = block.x + (index % block.width) + context.dx;
-            const y = block.y + Math.floor(index / block.width) + context.dy;
-            if (decoded.kind === "invalid") {
-                throw new TmjError(
-                    "gid",
-                    `${layerWhat(raw)}: GID ${decoded.gid} at cell (${x}, ${y}) names no tile ` +
-                        "of the map's tilesets.",
-                );
-            }
-            if (x < 0 || y < 0 || x >= context.width || y >= context.height) {
-                outside += 1;
-                continue;
-            }
-            if (decoded.bit28) bit28 += 1;
-            context.used[decoded.tileset]!.add(decoded.tileId);
-            cells.set(x, y, cellValue(decoded.tileset + 1, decoded.tileId, decoded.orientation));
+            const placed = placeCell(raw, context, cells, block, index);
+            if (placed === "outside") outside += 1;
+            else if (placed === "bit28") bit28 += 1;
         }
     }
     if (bit28 > 0) {

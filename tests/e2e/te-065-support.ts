@@ -292,8 +292,8 @@ export async function askingCommands(page: Page): Promise<string[]> {
  */
 export function markSurfaces(page: Page): Promise<number> {
     return page.evaluate((selector) => {
-        for (const element of document.querySelectorAll("[data-te065-surface]")) {
-            element.removeAttribute("data-te065-surface");
+        for (const element of document.querySelectorAll<HTMLElement>("[data-te065-surface]")) {
+            delete element.dataset.te065Surface;
         }
         // A list of the shell (the Maps list, a panel's grid) is part of its region, not a
         // surface: surfaces are portalled out of the regions.
@@ -303,7 +303,7 @@ export function markSurfaces(page: Page): Promise<number> {
                 !element.parentElement?.closest(selector) &&
                 !element.closest("[data-region]"),
         );
-        open.forEach((element, index) => element.setAttribute("data-te065-surface", `${index}`));
+        open.forEach((element, index) => (element.dataset.te065Surface = `${index}`));
         return open.length;
     }, SURFACE_SELECTOR);
 }
@@ -387,8 +387,8 @@ export function registeredSurfaceKinds(page: Page): Promise<string[]> {
         const { SURFACE_IDS } = (await load(
             "/tests/e2e/harness/pageModules.ts",
         )) as typeof PageModules;
-        return [...registeredDialogs.keys(), ...SURFACE_IDS].sort((a, b) =>
-            a < b ? -1 : a > b ? 1 : 0,
+        return [...registeredDialogs.keys(), ...SURFACE_IDS].sort(
+            (a, b) => Number(a > b) - Number(a < b),
         );
     });
 }
@@ -497,14 +497,12 @@ async function visitCommand(
  */
 export async function visitAllSurfaces(page: Page, visit: Visit): Promise<string[]> {
     const kinds = new Set<string>();
-    const visited: string[] = [];
     await loadAudit(page);
     const asking = await askingCommands(page);
     for (const id of asking) {
         if (id === "layer.properties") continue;
         const pickers = await pickersShown(page);
-        if (await visitCommand(page, id, id, visit, kinds)) visited.push(id);
-        else {
+        if (!(await visitCommand(page, id, id, visit, kinds))) {
             // A command that shows a picker first (cancelled, or answered with a PNG it takes
             // without asking more) has no surface of the app's to audit; any other opens one.
             expect(await pickersShown(page), `${id} opens a surface or a picker`).toBeGreaterThan(
@@ -519,14 +517,12 @@ export async function visitAllSurfaces(page: Page, visit: Visit): Promise<string
         expect(await visitCommand(page, "layer.properties", source, visit, kinds), source).toBe(
             true,
         );
-        visited.push(source);
     }
     await pageCall(page, "activateLayer", LAYERS.ground);
 
     const situation = async (id: string, source: string) => {
         expect(await visitCommand(page, id, source, visit, kinds), source).toBe(true);
         expect(await commandFailures(page), source).toEqual([]);
-        visited.push(source);
     };
     const { gridPng } = await import("./te-024-support");
     const { folderFiles } = await import("./te-061-support");
@@ -578,7 +574,6 @@ export async function visitAllSurfaces(page: Page, visit: Visit): Promise<string
     await expect.poll(() => openKind(page), "overwrite question").toBe("export-overwrite");
     expect(await surfaceOpened(page)).toBe(true);
     await visitTop(page, "export (another project's folder)", visit, kinds);
-    visited.push("export (another project's folder)");
     await closeAll(page);
 
     // Recovery: a snapshot of the dirty project, offered at the next launch.
@@ -588,7 +583,6 @@ export async function visitAllSurfaces(page: Page, visit: Visit): Promise<string
     expect(await recoveryOffered(page), "snapshots offered").toBeGreaterThan(0);
     expect(await surfaceOpened(page), "recovery").toBe(true);
     await visitTop(page, "launch with a snapshot", visit, kinds);
-    visited.push("launch with a snapshot");
     await closeAll(page);
 
     const registered = await registeredSurfaceKinds(page);
@@ -874,7 +868,7 @@ export function smallTargets(page: Page, selector = "body"): Promise<string[]> {
             if (box.width < 24 || box.height < 24) {
                 const name =
                     element.getAttribute("aria-label") ??
-                    element.getAttribute("data-command") ??
+                    element.dataset.command ??
                     element.textContent ??
                     "";
                 const role = element.getAttribute("role") ?? element.tagName.toLowerCase();
@@ -935,23 +929,30 @@ const CONTROLS = INTERACTIVE.split(", ")
 export function layoutProblems(page: Page, selector = "body"): Promise<string[]> {
     return page.locator(selector).evaluate(
         (scope, { interactive, controls }) => {
-            const describe = (element: Element) => {
+            const describe = (element: HTMLElement) => {
                 const name =
                     element.getAttribute("aria-label") ??
-                    element.getAttribute("data-command") ??
+                    element.dataset.command ??
                     (element.textContent ?? "").trim().slice(0, 30);
                 const role = element.getAttribute("role") ?? element.tagName.toLowerCase();
                 return `${role} "${name}"`;
             };
-            const elements = [...scope.querySelectorAll(interactive)].filter((element) => {
-                if (!(element instanceof HTMLElement)) return false;
-                if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
-                    return false;
-                }
-                if (getComputedStyle(element).pointerEvents === "none") return false;
-                const box = element.getBoundingClientRect();
-                return box.width > 1 && box.height > 1;
-            });
+            const elements = [...scope.querySelectorAll<HTMLElement>(interactive)].filter(
+                (element) => {
+                    if (!(element instanceof HTMLElement)) return false;
+                    if (
+                        !element.checkVisibility({
+                            visibilityProperty: true,
+                            opacityProperty: true,
+                        })
+                    ) {
+                        return false;
+                    }
+                    if (getComputedStyle(element).pointerEvents === "none") return false;
+                    const box = element.getBoundingClientRect();
+                    return box.width > 1 && box.height > 1;
+                },
+            );
             const problems: string[] = [];
             const boxes = elements.map((element) => element.getBoundingClientRect());
             // What of each element is seen: its box cut by every ancestor that clips (a
@@ -977,88 +978,112 @@ export function layoutProblems(page: Page, selector = "body"): Promise<string[]>
                 }
                 return { left, top, right, bottom };
             });
+            type Seen = (typeof seen)[number];
+            // Which of `a` and `b` holds the element at (x, y), if either.
+            const ownerAt = (a: Element, b: Element, x: number, y: number) => {
+                // The window's last half pixel hit-tests to nothing.
+                const hit = document.elementFromPoint(
+                    Math.min(x, window.innerWidth - 1),
+                    Math.min(y, window.innerHeight - 1),
+                );
+                if (hit && a.contains(hit)) return "a";
+                if (hit && b.contains(hit)) return "b";
+                return "other";
+            };
+            // Whether the shared area of a splitter and its neighbour is allowed: one of the two
+            // takes every press of it, and a control takes them itself.
+            const splitterShares = (
+                a: HTMLElement,
+                b: HTMLElement,
+                p: Seen,
+                q: Seen,
+                width: number,
+                height: number,
+            ) => {
+                const aSplits = a.getAttribute("role") === "separator";
+                const bSplits = b.getAttribute("role") === "separator";
+                if (aSplits === bSplits) return false;
+                const neighbour = aSplits ? "b" : "a";
+                const control = (aSplits ? b : a).matches(controls);
+                const radius = Number.parseFloat(getComputedStyle(aSplits ? b : a).borderRadius);
+                // At least 1 px in: hit-testing rounds a point half a pixel from an edge to the
+                // neighbour across it (rows that abut).
+                const insetX = Math.min(Math.max(radius || 0, 1), width / 2);
+                const insetY = Math.min(Math.max(radius || 0, 1), height / 2);
+                const left = Math.max(p.left, q.left);
+                const top = Math.max(p.top, q.top);
+                const points = [
+                    [left + insetX, top + insetY],
+                    [left + width - insetX, top + insetY],
+                    [left + insetX, top + height - insetY],
+                    [left + width - insetX, top + height - insetY],
+                    [left + width / 2, top + height / 2],
+                ];
+                const owners = new Set(points.map(([x, y]) => ownerAt(a, b, x!, y!)));
+                const single = owners.size === 1 && !owners.has("other");
+                return single && (!control || owners.has(neighbour));
+            };
+            // The overlap problem of elements `i` and `j`, if they have one.
+            const overlap = (i: number, j: number) => {
+                const a = elements[i]!;
+                const b = elements[j]!;
+                if (a.contains(b) || b.contains(a)) return undefined;
+                const p = seen[i]!;
+                const q = seen[j]!;
+                const width = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+                const height = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+                if (width <= 1 || height <= 1) return undefined;
+                if (splitterShares(a, b, p, q, width, height)) return undefined;
+                return `overlap: ${describe(a)} and ${describe(b)} share ${width.toFixed(1)} × ${height.toFixed(1)} px`;
+            };
             for (let i = 0; i < elements.length; i++) {
                 for (let j = i + 1; j < elements.length; j++) {
-                    const a = elements[i]!;
-                    const b = elements[j]!;
-                    if (a.contains(b) || b.contains(a)) continue;
-                    const p = seen[i]!;
-                    const q = seen[j]!;
-                    const width = Math.min(p.right, q.right) - Math.max(p.left, q.left);
-                    const height = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
-                    if (width <= 1 || height <= 1) continue;
-                    const aSplits = a.getAttribute("role") === "separator";
-                    const bSplits = b.getAttribute("role") === "separator";
-                    if (aSplits !== bSplits) {
-                        const neighbour = aSplits ? "b" : "a";
-                        const control = (aSplits ? b : a).matches(controls);
-                        const radius = parseFloat(getComputedStyle(aSplits ? b : a).borderRadius);
-                        // At least 1 px in: hit-testing rounds a point half a pixel from an edge
-                        // to the neighbour across it (rows that abut).
-                        const insetX = Math.min(Math.max(radius || 0, 1), width / 2);
-                        const insetY = Math.min(Math.max(radius || 0, 1), height / 2);
-                        const left = Math.max(p.left, q.left);
-                        const top = Math.max(p.top, q.top);
-                        const points = [
-                            [left + insetX, top + insetY],
-                            [left + width - insetX, top + insetY],
-                            [left + insetX, top + height - insetY],
-                            [left + width - insetX, top + height - insetY],
-                            [left + width / 2, top + height / 2],
-                        ];
-                        const owners = new Set(
-                            points.map(([x, y]) => {
-                                // The window's last half pixel hit-tests to nothing.
-                                const hit = document.elementFromPoint(
-                                    Math.min(x!, window.innerWidth - 1),
-                                    Math.min(y!, window.innerHeight - 1),
-                                );
-                                return hit && a.contains(hit)
-                                    ? "a"
-                                    : hit && b.contains(hit)
-                                      ? "b"
-                                      : "other";
-                            }),
-                        );
-                        const single = owners.size === 1 && !owners.has("other");
-                        if (single && (!control || owners.has(neighbour))) continue;
-                    }
-                    problems.push(
-                        `overlap: ${describe(a)} and ${describe(b)} share ${width.toFixed(1)} × ${height.toFixed(1)} px`,
-                    );
+                    const problem = overlap(i, j);
+                    if (problem !== undefined) problems.push(problem);
                 }
             }
             const slack = 0.5;
+            // How `parent` treats `box`: "clips" it along an axis where it cannot scroll to show
+            // it, "scrolls" it out of view, or neither.
+            const clipOf = (parent: HTMLElement, box: DOMRect) => {
+                const style = getComputedStyle(parent);
+                if (style.overflowX === "visible" && style.overflowY === "visible") {
+                    return undefined;
+                }
+                const outer = parent.getBoundingClientRect();
+                const left = outer.left + parent.clientLeft;
+                const top = outer.top + parent.clientTop;
+                const right = left + parent.clientWidth;
+                const bottom = top + parent.clientHeight;
+                const outX = box.left < left - slack || box.right > right + slack;
+                const outY = box.top < top - slack || box.bottom > bottom + slack;
+                const scrollsX =
+                    /auto|scroll/.test(style.overflowX) && parent.scrollWidth > parent.clientWidth;
+                const scrollsY =
+                    /auto|scroll/.test(style.overflowY) &&
+                    parent.scrollHeight > parent.clientHeight;
+                if (
+                    (outX && style.overflowX !== "visible" && !scrollsX) ||
+                    (outY && style.overflowY !== "visible" && !scrollsY)
+                ) {
+                    return "clips";
+                }
+                if ((outX && scrollsX) || (outY && scrollsY)) return "scrolls";
+                return undefined;
+            };
             elements.forEach((element, index) => {
                 const box = boxes[index]!;
                 let scrolledAway = false;
                 for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-                    const style = getComputedStyle(parent);
-                    if (style.overflowX === "visible" && style.overflowY === "visible") continue;
-                    const outer = parent.getBoundingClientRect();
-                    const left = outer.left + parent.clientLeft;
-                    const top = outer.top + parent.clientTop;
-                    const right = left + parent.clientWidth;
-                    const bottom = top + parent.clientHeight;
-                    const outX = box.left < left - slack || box.right > right + slack;
-                    const outY = box.top < top - slack || box.bottom > bottom + slack;
-                    const scrollsX =
-                        /auto|scroll/.test(style.overflowX) &&
-                        parent.scrollWidth > parent.clientWidth;
-                    const scrollsY =
-                        /auto|scroll/.test(style.overflowY) &&
-                        parent.scrollHeight > parent.clientHeight;
-                    if (
-                        (outX && style.overflowX !== "visible" && !scrollsX) ||
-                        (outY && style.overflowY !== "visible" && !scrollsY)
-                    ) {
+                    const clip = clipOf(parent, box);
+                    if (clip === "clips") {
                         const where =
-                            parent.getAttribute("data-region") ??
+                            parent.dataset.region ??
                             (parent.className || parent.tagName.toLowerCase());
                         problems.push(`clipped: ${describe(element)} by ${String(where)}`);
                         return;
                     }
-                    if ((outX && scrollsX) || (outY && scrollsY)) {
+                    if (clip === "scrolls") {
                         scrolledAway = true;
                         break;
                     }

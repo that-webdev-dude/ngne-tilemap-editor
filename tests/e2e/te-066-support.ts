@@ -148,12 +148,14 @@ export function filesOf(outDir: string): string[] {
     return readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => relative(outDir, join(entry.parentPath, entry.name)).split(sep).join("/"))
-        .sort();
+        .sort((a, b) => Number(a > b) - Number(a < b));
 }
 
 /** The names of the origin's caches, as the page sees them, sorted. */
 export function cacheNames(page: Page): Promise<string[]> {
-    return page.evaluate(async () => (await caches.keys()).sort());
+    return page.evaluate(async () =>
+        (await caches.keys()).sort((a, b) => Number(a > b) - Number(a < b)),
+    );
 }
 
 /** Whether a service worker controls the page and whether a new one waits. */
