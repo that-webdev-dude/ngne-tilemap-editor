@@ -8,8 +8,8 @@ The editor also reads formats it does not define:
 
 | Input | Defined by | Use |
 | ----- | ---------- | --- |
-| Sprite project `.ngsprite`, version 1 | `..\ngne-sprite-editor\docs\FORMAT.md` §1 | Tileset import and update (SPEC §6.1) |
-| `ngne-sprite-atlas`, version 1 | `..\ngne-sprite-editor\docs\FORMAT.md` §2 | Tileset import and update (SPEC §6.1) |
+| Sprite project `.ngsprite`, version 1 | [sprite editor FORMAT.md](https://github.com/that-webdev-dude/ngne-sprite-editor/blob/v1.3.0/docs/FORMAT.md#1-sprite-project-ngsprite-version-1) §1 | Tileset import and update (SPEC §6.1) |
+| `ngne-sprite-atlas`, version 1 | [sprite editor FORMAT.md](https://github.com/that-webdev-dude/ngne-sprite-editor/blob/v1.3.0/docs/FORMAT.md#2-sprite-atlas-ngne-sprite-atlas-version-1) §2 | Tileset import and update (SPEC §6.1) |
 | TMJ, TSJ, TSX | Tiled ([JSON map format](https://doc.mapeditor.org/en/stable/reference/json-map-format/), [TMX map format](https://doc.mapeditor.org/en/stable/reference/tmx-map-format/)) | Map import ([BRIEF.md](BRIEF.md) §7) |
 
 | Format                | File                                     | Version | Section |
@@ -193,7 +193,7 @@ history.
 ### 2.1 Container
 
 The file is a zip archive (PKWARE APPNOTE) under the container rules of the sprite editor's
-`.ngsprite` v1 (`..\ngne-sprite-editor\docs\FORMAT.md` §1.1), restated here. A reader refuses an
+`.ngsprite` v1 ([sprite editor FORMAT.md](https://github.com/that-webdev-dude/ngne-sprite-editor/blob/v1.3.0/docs/FORMAT.md#11-container) §1.1), restated here. A reader refuses an
 archive that breaks one of them.
 
 - One disk; no zip64 records; at most 65 534 entries.
@@ -551,7 +551,7 @@ A **rule** holds for every file of this format, whoever wrote it; what **the edi
 
 ### 3.1 The JSON text
 
-The rules of `ngne-sprite-atlas` v1 (`..\ngne-sprite-editor\docs\FORMAT.md` §2.1), restated:
+The rules of `ngne-sprite-atlas` v1 ([sprite editor FORMAT.md](https://github.com/that-webdev-dude/ngne-sprite-editor/blob/v1.3.0/docs/FORMAT.md#21-the-json-text) §2.1), restated:
 
 - Every member a table lists is **required**. Nothing has a default.
 - An object may hold **other members**; a reader ignores them. A member that changes what a
@@ -826,7 +826,7 @@ tile layer with a flipped and a rotated cell inside a group, and a marker layer.
 
 ## 4. Tileset atlas
 
-Each tileset is exported as an `ngne-sprite-atlas` version 1 (`..\ngne-sprite-editor\docs\FORMAT.md`
+Each tileset is exported as an `ngne-sprite-atlas` version 1 ([sprite editor FORMAT.md](https://github.com/that-webdev-dude/ngne-sprite-editor/blob/v1.3.0/docs/FORMAT.md#2-sprite-atlas-ngne-sprite-atlas-version-1)
 §2, whose rules apply unchanged) with these further rules, which `validateTilemap` checks:
 
 - Files `<name>.png` and `<name>.atlas.json`, `<name>` the tileset's `exportName`; `image` is
