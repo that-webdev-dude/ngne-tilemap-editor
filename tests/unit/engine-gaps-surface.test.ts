@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-// ENGINE §7: the rows that 0.4.0 leaves open are backed by the engine's published declarations.
+// ENGINE §7: the rows that 0.5.0 leaves open are backed by the engine's published declarations.
 // Each test reads the public surface of the pinned `@ngne/core` (its type declarations, as the
 // app compiles against them) and checks that the API a gap asks for is still absent. A release
 // that adds to a surface listed here fails the test, so the row is looked at again. The rows
@@ -63,13 +63,13 @@ function members(name: string): string[] {
 }
 
 describe("the pinned engine", () => {
-    it("is @ngne/core 0.4.0", () => {
+    it("is @ngne/core 0.5.0", () => {
         const manifest = JSON.parse(readFileSync(join(ENGINE, "package.json"), "utf8"));
-        expect(manifest.version).toBe("0.4.0");
+        expect(manifest.version).toBe("0.5.0");
     });
 });
 
-describe("ENGINE §7 rows that 0.4.0 leaves open, from its declarations", () => {
+describe("ENGINE §7 rows that 0.5.0 leaves open, from its declarations", () => {
     it("Frame has no line, ellipse or polygon primitive: sprites and rects only", () => {
         expect(members("Frame")).toEqual(
             names("count, data, order, rect, reset, scene, sort, sprite, textures"),

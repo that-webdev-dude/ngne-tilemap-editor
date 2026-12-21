@@ -1,8 +1,8 @@
-// Declares `window.__ngneTest`, the development-only test hook of the app.
-import type {} from "../../../src/app/testing/testHooks";
+// Declares `window.__ngneTest`, the development-only test hook of the app, and its probe.
+import type { ViewportProbe } from "../../../src/app/testing/testHooks";
 
 // TE-068 benchmark page module (tests/perf/te-068-frames-in-flight.perf.ts): counts the frames
-// the editor's viewport has submitted that the GPU has not finished. NGNE (0.4.0) keeps its device
+// the editor's viewport has submitted that the GPU has not finished. NGNE (0.5.0) keeps its device
 // private, so the module wraps `GPUQueue.prototype.submit`. NGNE submits one command buffer per
 // frame (its only `queue.submit` is in `render`); after each submit the wrapper asks that queue
 // for `onSubmittedWorkDone()`, which settles when the frame and everything before it is done.
@@ -50,7 +50,7 @@ let viewportQueue: Queue | null = null;
 let tiers = new Set<string>();
 let framesAtStart = 0;
 
-function viewport() {
+function viewport(): ViewportProbe {
     const probe = window.__ngneTest?.viewport;
     if (!probe) throw new Error("te-068 frames in flight: no viewport");
     return probe;

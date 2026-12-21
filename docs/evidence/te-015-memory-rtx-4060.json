@@ -14,18 +14,18 @@
         ],
         "texelsPerCell": 8,
         "chunks": 128,
-        "chunkBuildMs": 400.70000000298023,
-        "maxSliceMs": 7.5
+        "chunkBuildMs": 450.1999999284744,
+        "maxSliceMs": 6.900000095367432
     },
     "benchmarkId": "te-015-memory",
     "pass": true,
     "environment": {
         "node": "v24.15.0",
-        "platform": "win32 10.0.26200",
+        "platform": "win32 10.0.26300",
         "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
         "cores": 16,
         "memoryGb": 16,
-        "chrome": "157.0.8103.80",
+        "chrome": "158.0.8127.109",
         "powerPlan": "Balanced",
         "powerMode": "Best performance",
         "power": "AC",
@@ -33,5 +33,5 @@
             "Intel(R) UHD Graphics: 1920x1080 at 144 Hz"
         ]
     },
-    "date": "2026-11-20T07:39:31.398Z"
+    "date": "2026-12-21T12:49:18.544Z"
 }

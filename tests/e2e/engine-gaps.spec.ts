@@ -84,3 +84,16 @@ test("aborting renderer creation ends a hung adapter request", async ({ page }) 
     });
     expect(result.ms).toBeLessThan(1000);
 });
+
+test("a timeout signal bounds renderer creation while the adapter request hangs", async ({
+    page,
+}) => {
+    const result = await page.evaluate(() => window.engineGaps!.hungCreate(2000, null, 50));
+    expect(result).toEqual({
+        outcome: "rejected",
+        error: expect.stringMatching(/^TimeoutError/),
+        requests: 1,
+        ms: expect.any(Number),
+    });
+    expect(result.ms).toBeLessThan(1000);
+});

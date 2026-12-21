@@ -2,12 +2,12 @@
     "id": "te-055-runtime-480x270-intel-uhd",
     "ticket": "TE-055",
     "measurement": "Game runtime: the fixture game drawing the exported reference project (8 full layers, 2 tilesets, parallax, animated tiles) at 480 × 270 shown ×3 with a stacked HUD scene, pixelSnap on, panning; game.stats.renderMs; Intel UHD, window 1920 × 1080, DPR 1",
-    "statistic": "p95 of 1438 frames over 10 s after 2 s",
+    "statistic": "p95 of 1440 frames over 10 s after 2 s",
     "budgetMs": 8,
     "resultMs": 1.100000023841858,
     "details": {
         "adapter": "intel gen-12lp",
-        "frames": 1438,
+        "frames": 1440,
         "canvas": [
             480,
             270
@@ -15,10 +15,10 @@
         "sprites": 4664,
         "drawCalls": 17,
         "renderMs": {
-            "median": 0.8999999761581421,
+            "median": 0.7999999523162842,
             "p95": 1.100000023841858,
-            "p99": 1.199999988079071,
-            "max": 1.5
+            "p99": 1.2000000476837158,
+            "max": 1.3000000715255737
         },
         "frameMsP95": 1.100000023841858
     },
@@ -26,11 +26,11 @@
     "pass": true,
     "environment": {
         "node": "v24.15.0",
-        "platform": "win32 10.0.26200",
+        "platform": "win32 10.0.26300",
         "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
         "cores": 16,
         "memoryGb": 16,
-        "chrome": "157.0.8103.79",
+        "chrome": "158.0.8127.109",
         "powerPlan": "Balanced",
         "powerMode": "Best performance",
         "power": "AC",
@@ -38,5 +38,5 @@
             "Intel(R) UHD Graphics: 1920x1080 at 144 Hz"
         ]
     },
-    "date": "2026-11-19T08:40:50.097Z"
+    "date": "2026-12-21T12:45:07.782Z"
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Uses `@ngne/core` 0.5.0. The editor draws maps as before; on some GPUs a pixel under a
+  translucent tile or layer can differ by one level in a colour channel.
+- The generated `ngne-tilemap.ts` is unchanged and supports `@ngne/core` 0.4.0 and 0.5.0.
+
 ## 1.3.0 – 2026-12-04
 
 - The export and the generated `ngne-tilemap.ts` support `@ngne/core` 0.4.0 and 0.5.0. Support

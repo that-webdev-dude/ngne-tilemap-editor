@@ -841,7 +841,7 @@ Export is accepted when, for the reference project and the FORMAT fixtures:
    `validateTilemap` against them.
 2. Round trip: export → `readTilemap` → cells, flags, properties, collision and markers equal the
    project's.
-3. A fixture NGNE game (`tests/fixtures/game`, `@ngne/core` 0.4.0) imports the exported
+3. A fixture NGNE game (`tests/fixtures/game`, `@ngne/core` 0.5.0) imports the exported
    `ngne-tilemap.ts`, draws every map at scale 1 and 3 with `pixelSnap` on, and its canvas readback
    equals the `core/compositor` reference pixel for pixel, for all 8 orientations of odd and even
    tile sizes, a tile larger than the grid, a tile offset, a parallax layer, an opacity layer
@@ -1091,27 +1091,24 @@ until the user accepts the report.
 
 The budgets are ENGINE §6, unchanged; the ticket that builds a feature writes its row's
 benchmark, and TE-064 measured every row on the finished build on reference hardware (RULES 8).
-Two ENGINE §6 rows are over budget with `@ngne/core` 0.4.0 (Intel UHD / RTX 4060). The initial
-overview build after a map opens (longest task 20.1 / 18.0 ms, against 16 ms): the owner
-accepted it for v1.0.1 (2026-11-15), measured on 0.3.1 at 28.6 / 23.2 ms, for v1.1.0
-(2026-11-19), measured on 0.4.0 at 20.9 / 19.0 ms, and for v1.2.0 (2026-12-01) and v1.3.0
-(2026-12-04), at 20.1 / 18.0 ms. The cold load on the RTX 4060 (2,503 ms, the
-first of 10 loads, against 2 s; median 809 ms): the owner accepted it as recorded for the move
-onto `@ngne/editor-ui` 0.1.0 (2026-11-27) and for v1.3.0 (2026-12-04). The game runtime rows
-are accepted for v1.3.0 as recorded (ENGINE §6). Feature budgets ENGINE does not list,
-measured the same way on the reference map:
+One ENGINE §6 row is over budget with `@ngne/core` 0.5.0 (Intel UHD / RTX 4060): the initial
+overview build after a map opens (longest task 22.8 / 19.6 ms, against 16 ms). The owner accepted
+it for v1.0.1 (2026-11-15), measured on 0.3.1 at 28.6 / 23.2 ms, for v1.1.0 (2026-11-19), measured
+on 0.4.0 at 20.9 / 19.0 ms, and for v1.2.0 (2026-12-01) and v1.3.0 (2026-12-04), at
+20.1 / 18.0 ms, and accepts the frame that causes it as a budget exception (2026-12-03, ENGINE
+§6). Feature budgets ENGINE does not list, measured the same way on the reference map:
 
 | Metric | Budget | Measured (Intel UHD / RTX 4060) |
 | ------ | ------ | ------------------------------- |
-| Bucket fill / magic wand of a 65,536-cell region, press → frame submitted, the region found after the press, p95 | ≤ 100 ms | Bucket: 27.8 / 27.9 ms (median 22.7 / 22.8 ms; flood alone 3.7 / 4.2 ms). Magic wand: 11.1 / 10.8 ms (median 5.7 / 5.8 ms; flood alone 4.7 / 4.6 ms) |
-| Stamp preview of a 256 × 256 stamp (a layer copied and pasted), Rotate Stamp Right and 40 one-cell pointer moves, with 16 and 32 px cells, main-thread task max | ≤ 16 ms | 11.0 / 11.8 ms (overlay redraws ≤ 9.6 / 9.9 ms) |
-| Terrain brush step on a complete 4-terrain corner set, pointer event → frame submitted, p95 | ≤ 33 ms | 8.4 / 8.6 ms (median 7.9 / 7.9 ms, max 10.8 / 14.2 ms) |
-| Save of the reference project (worker), main-thread task max | ≤ 16 ms; total ≤ 3 s | 6.2 / 7.6 ms (median 4.5 / 6.4 ms); total 324.6 / 372.5 ms (median 307.8 / 342.3 ms) |
-| Open of the reference project to first frame | ≤ 3 s | 367.6 / 387.1 ms (median 346.1 / 359.8 ms) |
-| Autosave of the reference project after a cell edit (worker, IndexedDB), main-thread task max | ≤ 16 ms | 12.0 / 6.1 ms (median 4.0 / 4.1 ms) |
-| Export of the reference project (2 tilesets, 1 map) | ≤ 3 s; main-thread task max ≤ 16 ms | task max 9.2 / 8.0 ms (median 5.9 / 6.5 ms); total 69.0 / 73.2 ms (median 65.3 / 64.7 ms) |
-| Update tileset from source, 1,024 tiles | ≤ 1 s | 189.3 / 187.5 ms (median 166.9 / 183.7 ms; to the history entry, median 115.9 / 126.0 ms) |
-| 2,000 markers on the reference map (SPEC §8): pan at the live-tier threshold, animation-frame callback start → overlay redrawn after the submit, p95; frames more than 25 ms apart | ≤ 10 ms; ≤ 1% | 9.5 / 9.6 ms (overlay 0.2 / 0.2 ms); 0 / 0 frames; names shown at zoom 1.25: 4.2 / 3.9 ms, 0 / 0 frames |
+| Bucket fill / magic wand of a 65,536-cell region, press → frame submitted, the region found after the press, p95 | ≤ 100 ms | Bucket: 25.7 / 27.7 ms (median 22.6 / 24.0 ms; flood alone 3.7 / 3.6 ms). Magic wand: 11.6 / 15.9 ms (median 5.6 / 7.9 ms; flood alone 5.5 / 4.6 ms) |
+| Stamp preview of a 256 × 256 stamp (a layer copied and pasted), Rotate Stamp Right and 40 one-cell pointer moves, with 16 and 32 px cells, main-thread task max | ≤ 16 ms | 10.7 / 11.2 ms (overlay redraws ≤ 9.7 / 9.5 ms) |
+| Terrain brush step on a complete 4-terrain corner set, pointer event → frame submitted, p95 | ≤ 33 ms | 8.2 / 8.8 ms (median 7.4 / 7.9 ms, max 11.9 / 12.5 ms) |
+| Save of the reference project (worker), main-thread task max | ≤ 16 ms; total ≤ 3 s | 11.1 / 10.9 ms (median 7.0 / 7.7 ms); total 341.8 / 468.1 ms (median 324.7 / 425.2 ms) |
+| Open of the reference project to first frame | ≤ 3 s | 378.2 / 417.3 ms (median 353.7 / 404.0 ms) |
+| Autosave of the reference project after a cell edit (worker, IndexedDB), main-thread task max | ≤ 16 ms | 5.6 / 5.9 ms (median 4.0 / 4.3 ms) |
+| Export of the reference project (2 tilesets, 1 map) | ≤ 3 s; main-thread task max ≤ 16 ms | task max 11.3 / 10.0 ms (median 7.1 / 8.0 ms); total 73.7 / 78.8 ms (median 69.3 / 72.3 ms) |
+| Update tileset from source, 1,024 tiles | ≤ 1 s | 193.7 / 217.7 ms (median 174.0 / 187.7 ms; to the history entry, median 120.9 / 149.4 ms) |
+| 2,000 markers on the reference map (SPEC §8): pan at the live-tier threshold, animation-frame callback start → overlay redrawn after the submit, p95; frames more than 25 ms apart | ≤ 10 ms; ≤ 1% | 8.4 / 9.4 ms (overlay 0.2 / 0.2 ms); 0 / 0 frames; names shown at zoom 1.25: 3.6 / 3.9 ms, 0 / 0 frames |
 
 All rows: TE-064, with the machine, Chrome, power plan, panel and window of ENGINE §6 (each
 record holds them). Raw data: `<benchmark id>-intel-uhd.json` and `<benchmark id>-rtx-4060.json`
@@ -1133,20 +1130,20 @@ map with its two tilesets, a file of 1,419,753 bytes) saved and opened through t
 with the worker's writer and reader, to and from a file in memory; 10 runs after 2 warm-up runs.
 Save: the task max is the longest gap of a message loop from the call to the bytes written.
 Open: from the empty state, as at launch, from the call to the frame that draws the map with
-both tileset textures uploaded; its longest task is 133.1 / 130.5 ms (no budget).
+both tileset textures uploaded; its longest task is 118.2 / 135.7 ms (no budget).
 
 Autosave row (`te-048-autosave`): the reference project opened afresh in the app, one cell
 edited and the first snapshot (every map entry and both tilesets' pixels) stored, then another
 cell edited and the next snapshot (that map's entry) stored; 5 runs of both after 1 warm-up run.
 The task max is the longest gap of a message loop from 300 ms before the 2 s delay ends to the
-snapshot stored. Taking the project is at most 4.0 / 3.8 ms and a map thumbnail 11.1 / 4.1 ms,
-each a task of its own; the snapshot is stored 71.2 / 75.6 ms after the delay ends at most.
+snapshot stored. Taking the project is at most 3.5 / 3.6 ms and a map thumbnail 3.4 / 4.7 ms,
+each a task of its own; the snapshot is stored 79.4 / 90.3 ms after the delay ends at most.
 
 Export row (`te-053-export`): the reference project (524,288 cells, 2 tilesets, 1 map; 7 files)
 exported through the app's export pipeline and the worker into an empty folder in memory, 10 runs
 after 2 warm-up runs, each with a new pipeline. The task max is the longest gap of a message loop
 from the call to the last file written. A re-export into the same folder, every file unchanged,
-has a task max of 7.7 / 7.6 ms and a total of 68.5 / 69.5 ms.
+has a task max of 10.7 / 9.9 ms and a total of 76.9 / 83.3 ms.
 
 Update from source row (`te-028-update`): a tileset of 1,024 tiles of 16 px used by the reference
 map, updated at once from a grid PNG with 64 tiles changed and 2 moved; timed from the call with
@@ -1158,13 +1155,13 @@ marker layer of 2,000 markers (rectangles, ellipses, points, polygons of 6 point
 all named) that stays in view through the pan; the overlay is redrawn in the same callback after
 the viewport's submit. The overlay copies each marker layer from a picture painted once per
 history step, zoom and colour, so its redraw takes 0.2 ms; the rest is the live tier's own frame
-(submit p95 9.4 / 9.5 ms). This row and ENGINE §6's pan at the live-tier threshold (8.8 / 8.8 ms
+(submit p95 8.4 / 9.3 ms). This row and ENGINE §6's pan at the live-tier threshold (8.1 / 8.5 ms
 at DPR 1) are both within their 10 ms budget.
 
 Stamp preview row (`te-017-stamp-preview`): the map's overview built first. The task max is the
 longest gap of a message loop, so one gap can hold a task and the frame drawn after it. The
-paste is not in the row: its task holds the Paste command itself (19.0–20.6 / 21.0 ms
-alone; 46.5–49.4 / 48.8–51.1 ms with the preview).
+paste is not in the row: its task holds the Paste command itself (19.0–19.2 / 21.8–23.0 ms
+alone; 46.0–47.6 / 53.9–55.1 ms with the preview).
 
 ## 15. Quality
 

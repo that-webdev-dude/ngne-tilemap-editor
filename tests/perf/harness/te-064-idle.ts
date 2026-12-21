@@ -1,11 +1,11 @@
-// Declares `window.__ngneTest`, the development-only test hook of the app.
-import type {} from "../../../src/app/testing/testHooks";
+// Declares `window.__ngneTest`, the development-only test hook of the app, and its probe.
+import type { ViewportProbe } from "../../../src/app/testing/testHooks";
 import { createProjectSession } from "../../../src/core/model";
 import { createReferenceProject, REFERENCE } from "../../support/referenceProject";
 
 // TE-064 benchmark page module (tests/perf/te-064-idle.perf.ts): the idle editor. The reference
 // map opens as a map opens; the view is set through the app's commands; once the editor has
-// settled, windows with nothing done count every frame the page submits. NGNE (0.4.0) keeps its
+// settled, windows with nothing done count every frame the page submits. NGNE (0.5.0) keeps its
 // device private, so the module wraps `GPUQueue.prototype.submit` (as TE-068's does) and counts
 // the submits of every queue of the page (viewport and preview). It also counts the app's
 // animation-frame callbacks, and the page's own animation frames with a loop of its own, which
@@ -23,7 +23,7 @@ let animationFrames = 0;
 let nativeRequest: typeof window.requestAnimationFrame = (callback) =>
     window.requestAnimationFrame(callback);
 
-function viewport() {
+function viewport(): ViewportProbe {
     const probe = window.__ngneTest?.viewport;
     if (!probe) throw new Error("te-064 idle: no viewport");
     return probe;

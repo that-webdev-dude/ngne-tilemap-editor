@@ -4,13 +4,13 @@
     "measurement": "Bucket fill of a 65536-cell region on the reference map at 100%, the region found after the press, press to the frame containing it submitted; RTX 4060, window 1920 × 1080, DPR 1, canvas 1612 × 784",
     "statistic": "p95 of 35 presses after 5 warm-up presses",
     "budgetMs": 100,
-    "resultMs": 27.899999999906868,
+    "resultMs": 27.700000047683716,
     "details": {
         "adapter": "nvidia lovelace",
-        "medianMs": 22.800000000046566,
-        "maxMs": 28.100000000093132,
-        "floodAloneMs": 4.199999999953434,
-        "handledMedianMs": 13.799999999813735,
+        "medianMs": 24,
+        "maxMs": 37.40000009536743,
+        "floodAloneMs": 3.5999999046325684,
+        "handledMedianMs": 16.200000047683716,
         "tiers": [
             "live"
         ],
@@ -20,11 +20,11 @@
     "pass": true,
     "environment": {
         "node": "v24.15.0",
-        "platform": "win32 10.0.26200",
+        "platform": "win32 10.0.26300",
         "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
         "cores": 16,
         "memoryGb": 16,
-        "chrome": "157.0.8103.79",
+        "chrome": "158.0.8127.109",
         "powerPlan": "Balanced",
         "powerMode": "Best performance",
         "power": "AC",
@@ -32,5 +32,5 @@
             "Intel(R) UHD Graphics: 1920x1080 at 144 Hz"
         ]
     },
-    "date": "2026-11-19T12:55:04.899Z"
+    "date": "2026-12-21T12:53:25.472Z"
 }

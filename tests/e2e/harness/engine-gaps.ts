@@ -88,7 +88,8 @@ async function snap() {
     await r.texture("gaps:5x3", image(5, 3, texel));
     const camera = new Camera();
     camera.pixelSnap = true;
-    // Centre (20.3, 20.7): the corner rounds to (18, 19). Flipped at (40.3, 20.7): (38, 19).
+    // The corner is the rounded centre less the half size rounded up: centre (20.3, 20.7) gives
+    // (20 - 3, 21 - 2) = (17, 19). Flipped at (40.3, 20.7): (37, 19).
     const plain = await draw(camera, [
         full({ x: 20.3, y: 20.7, width: 5, height: 3, texture: "gaps:5x3" }),
     ]);
@@ -96,12 +97,12 @@ async function snap() {
         full({ x: 40.3, y: 20.7, width: -5, height: 3, texture: "gaps:5x3" }),
     ]);
     return {
-        plain: mismatches(plain, 18, 19, 5, 3, texel),
-        plainBorder: mismatches(plain, 17, 18, 7, 5, (i, j) =>
+        plain: mismatches(plain, 17, 19, 5, 3, texel),
+        plainBorder: mismatches(plain, 16, 18, 7, 5, (i, j) =>
             i === 0 || j === 0 || i === 6 || j === 4 ? blue : texel(i - 1, j - 1),
         ),
-        flipped: mismatches(flipped, 38, 19, 5, 3, (i, j) => texel(4 - i, j)),
-        flippedBorder: mismatches(flipped, 37, 18, 7, 5, (i, j) =>
+        flipped: mismatches(flipped, 37, 19, 5, 3, (i, j) => texel(4 - i, j)),
+        flippedBorder: mismatches(flipped, 36, 18, 7, 5, (i, j) =>
             i === 0 || j === 0 || i === 6 || j === 4 ? blue : texel(4 - (i - 1), j - 1),
         ),
     };
@@ -237,7 +238,7 @@ async function submittedWork() {
     const settle = (promise: Promise<void>) =>
         promise.then(
             () => "resolved",
-            (error: unknown) => `rejected: ${error instanceof Error ? error.name : String(error)}`,
+            (error: Error | string) => `rejected: ${error instanceof Error ? error.name : error}`,
         );
     const afterFrame = await settle(r.submittedWorkDone());
     const abort = new AbortController();
@@ -250,11 +251,16 @@ async function submittedWork() {
 }
 
 /**
- * `WebGPURenderer.create` with an adapter request that never settles, aborted after 50 ms:
- * whether the creation settles within `limit` ms. Replaces `navigator.gpu.requestAdapter`, so
- * it runs on a page of its own, last.
+ * `WebGPURenderer.create` with an adapter request that never settles, whether the creation
+ * settles within `limit` ms. Its signal is aborted by hand after `abortAfter` ms, and by
+ * `AbortSignal.timeout` after `timeoutAfter` ms; null leaves either out. Replaces
+ * `navigator.gpu.requestAdapter`, so it runs on a page of its own, last.
  */
-async function hungCreate(limit: number, abortAfter: number | null) {
+async function hungCreate(
+    limit: number,
+    abortAfter: number | null,
+    timeoutAfter: number | null = null,
+) {
     const gpu = (navigator as Navigator & { gpu: { requestAdapter: () => Promise<unknown> } }).gpu;
     let requests = 0;
     gpu.requestAdapter = () => {
@@ -263,12 +269,16 @@ async function hungCreate(limit: number, abortAfter: number | null) {
     };
     const canvas = document.createElement("canvas");
     const abort = new AbortController();
+    const signal =
+        timeoutAfter === null
+            ? abort.signal
+            : AbortSignal.any([abort.signal, AbortSignal.timeout(timeoutAfter)]);
     const start = performance.now();
-    const created = WebGPURenderer.create(canvas, SIZE, SIZE, undefined, abort.signal).then(
+    const created = WebGPURenderer.create(canvas, SIZE, SIZE, undefined, signal).then(
         () => ({ outcome: "resolved", error: "" }),
-        (error: unknown) => ({
+        (error: Error | string) => ({
             outcome: "rejected",
-            error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+            error: error instanceof Error ? `${error.name}: ${error.message}` : error,
         }),
     );
     if (abortAfter !== null) setTimeout(() => abort.abort(), abortAfter);

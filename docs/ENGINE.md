@@ -1,18 +1,18 @@
 # NGNE Tilemap Editor — Engine integration
 
-How the editor uses `@ngne/core` 0.4.0, the viewport architecture, performance budgets, the
+How the editor uses `@ngne/core` 0.5.0, the viewport architecture, performance budgets, the
 spikes that gate the spec, and the engine gaps the editor works around.
 
 Authoritative engine behaviour: the versioned contracts at
-[ngne v0.4.0 `docs/contracts/browser-and-presentation.md`](https://github.com/that-webdev-dude/ngne/blob/v0.4.0/docs/contracts/browser-and-presentation.md)
-([renderer](https://github.com/that-webdev-dude/ngne/blob/v0.4.0/docs/contracts/browser-and-presentation.md#renderer),
-[editable manual textures](https://github.com/that-webdev-dude/ngne/blob/v0.4.0/docs/contracts/browser-and-presentation.md#editable-manual-textures))
-and the [usage guide](https://github.com/that-webdev-dude/ngne/blob/v0.4.0/docs/guide.md).
-Local checkout: `..\ngne` at tag `v0.4.0`.
+[ngne v0.5.0 `docs/contracts/browser-and-presentation.md`](https://github.com/that-webdev-dude/ngne/blob/v0.5.0/docs/contracts/browser-and-presentation.md)
+([renderer](https://github.com/that-webdev-dude/ngne/blob/v0.5.0/docs/contracts/browser-and-presentation.md#renderer),
+[editable manual textures](https://github.com/that-webdev-dude/ngne/blob/v0.5.0/docs/contracts/browser-and-presentation.md#editable-manual-textures))
+and the [usage guide](https://github.com/that-webdev-dude/ngne/blob/v0.5.0/docs/guide.md).
+Local checkout: `..\ngne` at tag `v0.5.0`.
 
 ## 1. Rules
 
-- `@ngne/core` **0.4.0**, exact pin. No engine changes, no internal imports, no patched engine.
+- `@ngne/core` **0.5.0**, exact pin. No engine changes, no internal imports, no patched engine.
 - Only `src/engine/` imports `@ngne/core` (lint-enforced, as in the sprite editor).
 - `src/core/` (document model, compositor, packer, codecs, terrain solver) has no DOM, React
   or NGNE imports and is the source of truth; the GPU only displays it.
@@ -169,27 +169,24 @@ feature wrote it).
 
 | Metric | Budget | Measured |
 | --- | --- | --- |
-| Pan at the live-tier threshold, 1920×1080 at DPR 1 and 1.25: animation-frame callback start → submit, p95 | ≤ 10 ms | DPR 1: 8.8 / 8.8 ms; DPR 1.25: 9.0 / 8.8 ms (median 8.1 / 8.2 ms at DPR 1, 8.4 / 8.3 ms at DPR 1.25) |
-| Dropped frames (interval > 25 ms) over a 5 s scripted pan | ≤ 1% | DPR 1 and 1.25: 0% / 0% (0 / 0 frames of 543–557) |
-| Paint: pointer event → frame containing it submitted, p95 | ≤ 33 ms | 9.3 / 9.8 ms (median 8.1 / 7.9 ms, max 15.5 / 11.2 ms) |
-| Paint at overview: painted cells visible | next frame | the frame after the command (live quads); command → that frame submitted p95 15.0 / 15.2 ms (16×16 stamp: 15.7 / 15.9 ms) |
-| Overview chunk patch settled after a paint, p95 | ≤ 100 ms | 32.0 / 30.5 ms (16×16 stamp: 33.0 / 32.0 ms) |
+| Pan at the live-tier threshold, 1920×1080 at DPR 1 and 1.25: animation-frame callback start → submit, p95 | ≤ 10 ms | DPR 1: 8.1 / 8.5 ms; DPR 1.25: 9.4 / 8.8 ms (median 7.5 / 7.8 ms at DPR 1, 8.8 / 8.1 ms at DPR 1.25) |
+| Dropped frames (interval > 25 ms) over a 5 s scripted pan | ≤ 1% | DPR 1 and 1.25: 0% / 0% (0 / 0 frames of 518–604) |
+| Paint: pointer event → frame containing it submitted, p95 | ≤ 33 ms | 8.3 / 8.6 ms (median 7.3 / 7.5 ms, max 12.2 / 12.1 ms) |
+| Paint at overview: painted cells visible | next frame | the frame after the command (live quads); command → that frame submitted p95 15.4 / 16.9 ms (16×16 stamp: 15.9 / 17.5 ms) |
+| Overview chunk patch settled after a paint, p95 | ≤ 100 ms | 32.0 / 33.6 ms (16×16 stamp: 32.8 / 35.5 ms) |
 | Chunk-tier memory, GPU (NGNE retains the same again on the CPU) | ≤ 64 MB | 32 / 32 MB (T = 8, 128 chunks) |
-| Overview rebuild after a layer visibility/opacity change | ≤ 500 ms, no task > 16 ms | 298 / 313 ms; longest build slice 3.7 / 3.7 ms; the live-tier frame drawn meanwhile 112 / 108 ms (§4) |
-| Initial overview build after a map opens (background) | no task > 16 ms | 0.39 / 0.40 s total, longest task 20.1 / 18.0 ms, **over budget** (build slices ≤ 7.3 / 7.5 ms) |
-| Tab switch to an open map: first frame submitted, p95 | ≤ 100 ms | fitted view 80.6 / 82.6 ms (median 77.3 / 78.2 ms); 100% view 22.7 / 24.4 ms (median 20.3 / 20.7 ms) |
-| GPU frames in flight during a scripted pan, overview pan or paint, max | ≤ 2 | pan 2 / 2 (p95 2 / 2); overview pan 2 / 2 (p95 1 / 1); paint 2 / 2 (p95 2 / 2); last submit → GPU idle 2.4–7.1 ms |
+| Overview rebuild after a layer visibility/opacity change | ≤ 500 ms, no task > 16 ms | 298 / 334 ms; longest build slice 9.7 / 9.3 ms; the live-tier frame drawn meanwhile 107 / 107 ms (§4) |
+| Initial overview build after a map opens (background) | no task > 16 ms | 0.39 / 0.45 s total, longest task 22.8 / 19.6 ms, **over budget** (build slices ≤ 6.9 / 6.9 ms) |
+| Tab switch to an open map: first frame submitted, p95 | ≤ 100 ms | fitted view 74.2 / 79.4 ms (median 69.4 / 75.0 ms); 100% view 23.1 / 24.7 ms (median 20.6 / 21.0 ms) |
+| GPU frames in flight during a scripted pan, overview pan or paint, max | ≤ 2 | pan 2 / 2 (p95 2 / 2); overview pan 2 / 1 (p95 1 / 1); paint 2 / 2 (p95 2 / 2); last submit → GPU idle 3.0–11.7 ms |
 | Idle editor: frames submitted per second | 0 | 0 / 0 (live tier at 100% and chunk tier fitted; pointer outside the viewport and resting on the canvas) |
-| Cold load to interactive (production build, local) | ≤ 2 s | 224 / 2,503 ms, **over budget** on the RTX 4060 (median 217 / 809 ms) |
+| Cold load to interactive (production build, local) | ≤ 2 s | 235 / 979 ms (median 222 / 900 ms) |
 
-All rows: `@ngne/core` 0.4.0, i7-12650H, Balanced power plan with the Best performance power
-mode, on AC, 144 Hz panel, 1920×1080 window at DPR 1 (canvas 1612×784) unless the row says
-otherwise; the pan, dropped-frame and chunk-tier rows (paint at overview, patch, memory, rebuild,
-initial build) on 2026-11-20 with Chrome 157.0.8103.80; the tab-switch and cold-load rows on
-2026-11-27 with Chrome 158.0.8127.38 and `@ngne/editor-ui` 0.1.0; the others on 2026-11-19 with
-Chrome 157.0.8103.79; each record holds these facts. Raw data: `<benchmark id>-intel-uhd.json`
-and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
-`tests/perf/te-064-record-all.ts`.
+All rows: `@ngne/core` 0.5.0 and `@ngne/editor-ui` 0.1.0, i7-12650H, Balanced power plan with the
+Best performance power mode, on AC, 144 Hz panel, 1920×1080 window at DPR 1 (canvas 1612×784)
+unless the row says otherwise, on 2026-12-21 with Chrome 158.0.8127.109; each record holds these
+facts. Raw data: `<benchmark id>-intel-uhd.json` and `<benchmark id>-rtx-4060.json` in
+[evidence/](evidence/), recorded by `tests/perf/te-064-record-all.ts`.
 
 - Pan and dropped frames: `te-013-pan-{submit,dropped}-{dpr1,dpr125}`. The reference map at the
   live-tier threshold (zoom 0.78, 66,640 sprites), 5 s after 1 s of warm-up. Each animation-frame
@@ -206,15 +203,15 @@ and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
   chunks are composited again (§4). Owner: the initial build's longest task (§7) is accepted
   for v1.0.0 (2026-11-12), at 28.6 / 23.2 ms on 0.3.1 for v1.0.1 (2026-11-15), at
   20.9 / 19.0 ms on 0.4.0 for v1.1.0 (2026-11-19) and, at 20.1 / 18.0 ms, for v1.2.0
-  (2026-12-01) and v1.3.0 (2026-12-04). Chrome traces name the task as the first full live-tier frame (§7); the owner
-  accepts that frame as a budget exception (2026-12-03). The exception does not cover the game
-  preview's tasks in the same build (§7).
+  (2026-12-01) and v1.3.0 (2026-12-04). On 0.5.0 it is 22.8 / 19.6 ms. Chrome traces name the
+  task as the first full live-tier frame (§7); the owner accepts that frame as a budget exception
+  (2026-12-03). The exception does not cover the game preview's tasks in the same build (§7).
 - Tab switch: `te-031-tab-switch-{fit,100}`. Two open tabs each hold the reference map; a switch
   is timed from the call that shows the other map to the return of the first frame submitted
   after it, 40 switches 1 s apart after 4 warm-up switches. At the fitted view the first frame is
-  a live-tier frame of all 524,289 cells (median draw 62 / 63 ms): the previous map's chunk tier
+  a live-tier frame of all 524,289 cells (median draw 54 / 59 ms): the previous map's chunk tier
   is released on the switch and the new one is built in the background (§4). At 100% the median
-  draw is 5.3 / 5.4 ms of the switch's 20.3 / 20.7 ms.
+  draw is 5.2 / 5.3 ms of the switch's 20.6 / 21.0 ms.
 - Frames in flight: `te-068-frames-in-flight-{pan,overview,paint}`. Counted right after each of
   the viewport's submits, that frame included, as the `onSubmittedWorkDone()` promises of its
   queue still pending; the preview's queue is counted apart. Scenarios: the pan above (5 s) at
@@ -222,8 +219,8 @@ and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
   about 64,200, so the view stays in the live tier once the chunk tier is ready; the same pan at
   overview in the chunk tier; in both, each step moves the view and asks the viewport for a frame
   as input does, so the viewport decides which frames are submitted (§4, frames in flight); and
-  the paint stroke above. The viewport draws a frame of the pan in a median 7.9 / 8.3 ms and
-  submits 373 / 444 frames in its 5 s.
+  the paint stroke above. The viewport draws a frame of the pan in a median 7.2 / 7.7 ms and
+  submits 378 / 443 frames in its 5 s.
 - Idle: `te-064-idle-{live,overview}`, the sprite editor's method (RULES 1). The reference map
   at 100% in its middle and fitted (View › Fit Map); after the chunk tier has no work left and 2 s
   more, two windows of 10 s with nothing done: the pointer outside the viewport, then resting on
@@ -236,20 +233,16 @@ and `<benchmark id>-rtx-4060.json` in [evidence/](evidence/), recorded by
   Chrome with a fresh profile (no cache, no service worker). From the navigation's start, the
   empty state's New Project button is clicked at every animation frame (at most every 50 ms) from
   the first one that shows it; "interactive" is the first animation frame that shows the New
-  Project dialog. The maximum of 10 loads. The app commits at a median 142 / 134 ms and shows the
-  empty state at 195 / 779 ms (medians): on the RTX 4060 the WebGPU check before the shell takes
-  most of the load. The loads took 208–224 ms on Intel UHD and 736–2,503 ms on the RTX 4060: the
-  first load 2,503 ms, of which 2,482 ms before the shell showed, one more 1,343 ms, the others
-  736–841 ms. Owner: the RTX 4060's over-budget maximum is accepted as recorded for the move onto
-  `@ngne/editor-ui` 0.1.0 (2026-11-27, #19) and for v1.3.0 (2026-12-04); its cause is not
-  identified.
+  Project dialog. The maximum of 10 loads. The app commits at a median 147 / 156 ms and shows the
+  empty state at 199 / 873 ms (medians): on the RTX 4060 the WebGPU check before the shell takes
+  most of the load. The loads took 219–235 ms on Intel UHD and 863–979 ms on the RTX 4060.
 
 ### Game runtime budget
 
 | Config (stacked HUD scene, `pixelSnap` on, tile animations on, panning) | Budget: p95 `game.stats.renderMs` | Measured |
 | --- | --- | --- |
-| 480×270 logical ×3 (typical pixel-art game; 4,664 sprites) | ≤ 8 ms on Intel UHD | 1.1 / 1.2 ms (median 0.9 / 0.9 ms, max 1.5 / 1.4 ms) |
-| 1920×1080 logical ×1, all 8 layers full (67k sprites, worst case) | recorded, not gated | 10.6 / 10.4 ms (median 9.1 / 9.6 ms, max 19.4 / 14.9 ms) |
+| 480×270 logical ×3 (typical pixel-art game; 4,664 sprites) | ≤ 8 ms on Intel UHD | 1.1 / 0.8 ms (median 0.8 / 0.6 ms, max 1.3 / 1.0 ms) |
+| 1920×1080 logical ×1, all 8 layers full (67k sprites, worst case) | recorded, not gated | 9.1 / 10.5 ms (median 8.5 / 9.4 ms, max 12.9 / 14.0 ms) |
 
 Both rows: TE-064, with the machine, power plan, panel and window of the editor budgets. The
 fixture game (`tests/fixtures/game`, the app's `@ngne/core`) imports the exported
@@ -257,9 +250,8 @@ fixture game (`tests/fixtures/game`, the app's `@ngne/core`) imports the exporte
 reference map under a stacked HUD scene of 200 sprites, `pixelSnap` on, the camera panning
 48 × 27 px/s; 10 s after 2 s, on `requestAnimationFrame`. Sprites per frame 4,664 and 66,992,
 17 draw calls. Raw data: `te-055-runtime-{480x270,1920x1080}-{intel-uhd,rtx-4060}.json` in
-[evidence/](evidence/). Owner: both rows are accepted for v1.3.0 (2026-12-04) as recorded,
-without a new measurement of the runtime's repeat addressing for image layers (#15); the
-reference map has no image layer.
+[evidence/](evidence/). The reference map has no image
+layer, so the rows do not cover the runtime's repeat addressing for image layers.
 
 The worst case leaves ~6 ms of a 60 Hz frame for game updates. A runtime option that
 pre-composites static layers into chunk textures (as the editor's chunk tier does) is the
@@ -279,10 +271,10 @@ Balanced power plan on AC, 144 Hz panel.
 
 ## 7. Engine gaps
 
-Gaps that the editor or the generated runtime works around, with their status in 0.4.0. The
+Gaps that the editor or the generated runtime works around, with their status in 0.5.0. The
 NGNE owner reads this table. Costs are the reference-hardware measurements of §6 and SPEC §14
-(TE-064 and TE-068; Intel UHD / RTX 4060, on 0.4.0) and the spikes of 2026-10-30; "not
-measured" marks a gap whose workaround no benchmark isolates. A gap that 0.4.0 resolves keeps
+(TE-064 and TE-068; Intel UHD / RTX 4060, on 0.5.0) and the spikes of 2026-10-30; "not
+measured" marks a gap whose workaround no benchmark isolates. A gap that 0.5.0 resolves keeps
 its row while the editor keeps its workaround.
 
 Status evidence: the declarations of the pinned engine (`tests/unit/engine-gaps-surface.test.ts`,
@@ -290,21 +282,21 @@ written "surface" below) and drawing with it on a WebGPU canvas
 (`tests/e2e/engine-gaps.spec.ts`, written "GPU" below), or with its `Frame`, which places and
 snaps quads on the CPU (`tests/unit/render-scale-seams.test.ts`, written "Frame" below).
 
-| Gap | Workaround | Where | Cost (measured) | Status with 0.4.0 |
+| Gap | Workaround | Where | Cost (measured) | Status with 0.5.0 |
 | --- | --- | --- | --- | --- |
-| CPU cost per quad; sort fast path only for 32,768–262,144 quads | Two-tier viewport (§4) | editor | ~0.12 µs of main-thread time per quad (S1), so the live tier stops at 65,536 visible cells: its pan takes 8.8 / 8.8 ms p95 per frame at ~66,600 quads, against a 10 ms budget. A zoomed-out reference map (~524,000 quads) needs the chunk tier: 32 / 32 MB of GPU memory (as much again on the CPU), a 298 / 313 ms rebuild after a layer change, a 0.39 / 0.40 s initial build | Still applicable: 0.4.0 changes no step of a tilemap frame's preparation. ngne#57 and ngne#58 are closed and ship in 0.5.0, which the editor does not use. `te-011-emit` and `te-013-pan` |
-| Batching joins only consecutive quads with the same texture | Emit layer by layer, grouped by tileset | editor, runtime | Not measured ungrouped. Grouped, the reference map draws in 17 draw calls (4,664 and 66,992 sprites; runtime p95 1.1 / 1.2 ms and 10.6 / 10.4 ms) | Still applicable; a sprite clip also splits a draw. GPU: "batching still joins only consecutive quads of the same texture" |
+| CPU cost per quad; sort fast path only for 32,768–262,144 quads | Two-tier viewport (§4) | editor | ~0.12 µs of main-thread time per quad (S1), so the live tier stops at 65,536 visible cells: its pan takes 8.1 / 8.5 ms p95 per frame at ~66,600 quads, against a 10 ms budget. A zoomed-out reference map (~524,000 quads) needs the chunk tier: 32 / 32 MB of GPU memory (as much again on the CPU), a 298 / 334 ms rebuild after a layer change, a 0.39 / 0.45 s initial build | Partly resolved: a frame that arrives in order, as the live tier's does, skips sorting above 262,144 quads too, and NGNE copies it in one block and checks textures once per run. Building and packing the quads cost as before, so the two tiers stay. A/B in one session (2026-12-21, Intel UHD, report-only, the machine not quiet, 0.4.0 then 0.5.0 in each pair), p95: pan at the threshold 11.3–12.8 → 10.6–11.1 ms at DPR 1 and 11.9–12.9 → 10.3–11.1 ms at DPR 1.25 (3 pairs); tab switch at the fitted view 100.7–108.3 → 89.9–91.1 ms (2 pairs). `te-013-pan` and `te-031-tab-switch` |
+| Batching joins only consecutive quads with the same texture | Emit layer by layer, grouped by tileset | editor, runtime | Not measured ungrouped. Grouped, the reference map draws in 17 draw calls (4,664 and 66,992 sprites; runtime p95 1.1 / 0.8 ms and 9.1 / 10.5 ms) | Still applicable; a sprite clip also splits a draw. GPU: "batching still joins only consecutive quads of the same texture" |
 | No camera zoom | Runtime takes a render-scale option and scales quad positions and sizes | runtime | Not measured: the scaling is part of the runtime's quad emission | Resolved: `Camera.zoom`. The viewport uses it (§4). The runtime keeps its render-scale option (BRIEF D17), as the next row keeps it seam-free. GPU: "camera zoom 2 draws as the editor's scaling of positions and sizes does" |
 | With `pixelSnap`, the camera zoom scales each quad's distance from the camera and rounds it on its own, so rounding can put two neighbouring tiles a render pixel apart | The runtime's render-scale option: it scales positions and sizes in map pixels, and the game's camera stays at zoom 1 (SPEC §11.2) | runtime | Not measured: the scaling is part of the runtime's quad emission. With the camera on half render pixels, a row of 16 px tiles splits at some positions under zoom 3 and 5 and at none under zoom 2; through the option, rows of 15 and 16 px tiles split at none at scales 2, 3 and 5 | Still applicable, in 0.4.0 and 0.5.0 alike. The viewport is not affected: it draws with `pixelSnap = false` (§4). Frame: "draws without seams at zoom 2, but splits neighbours at zoom 3 and 5" |
 | Nearest/clamp sampler only (no linear, no repeat) | Chunk tier for overview; runtime image-layer repeat as a quad grid for an image odd on a repeated axis; runtime seam-free only at integer scales | editor, runtime | The chunk tier of the first row. Runtime repeat, conformance draw of the reference export project's image maps: 43–2,107 quads per layer before, 1 after, for images even on each repeated axis; an image odd both ways keeps 52–3,380 | Partly resolved: `TextureSampling` per texture. The viewport draws a repeated image layer as one quad with repeat addressing (§4), and so does the runtime when the image is even on each repeated axis (SPEC §11.2). An exported image with an odd side keeps its transparent padding (BRIEF D16), which repeat addressing would show between copies, so the runtime keeps the quad grid for it. Repeat tiles a whole texture, not an atlas rectangle; linear filtering bleeds across an atlas rectangle's edge and has no mipmaps, so the chunk tier and the integer-scale limit stay. GPU: "repeat addressing tiles a whole texture; the default stays clamp", "linear filtering blends texels, and bleeds across an atlas sub-rectangle's edge" |
 | Source-over blending only; multiplicative tint | Opacity via alpha; tint Later; blend modes Out | editor, runtime | None in time; features left out (tint, blend modes) | Still applicable. Surface: "Sprite has no blend mode and no additive tint: colour and alpha only" |
-| No texture readback | CPU compositor in `core/` for chunks, thumbnails and test references | editor | Overview chunk patch settled 32.0 / 30.5 ms p95 after a paint (33.0 / 32.0 ms for a 16 × 16 stamp); the composite is part of the 298 / 313 ms rebuild | Still applicable. Surface: "WebGPURenderer has no texture readback and does not expose its GPU device" |
-| The initial overview build still has a main-thread task over 16 ms (§6). It is the editor's: the first full live-tier frame, drawn once both tileset textures are ready (40,912 quads, 17 draw calls on the reference map at 100%) | None: accepted budget exception (owner, 2026-12-03, for this frame only). Later updates stay within the budget | editor | Longest task of the initial overview build 20.1 / 18.0 ms against 16 ms (§6; the build's own slices ≤ 7.3 / 7.5 ms). Chrome traces of `te-015-chunk`'s initial build on 2026-12-03 (11 per GPU, not reference runs): the longest message-loop gap holds this frame in all 22. Event `FireAnimationFrame`, stack `renderNow` → `buildLiveFrame` → `emitLiveLayer` → `emitLayer`, then `renderer.render`. As one frame it takes 16.6–21.9 / 17.2–20.6 ms; split over two frames, 11.6–13.7 / 12.2–13.6 ms each. Frames timed whole spent 11.9–15.8 ms building, `Frame.sprite` included, and 4.8–6.1 ms in `renderer.render`; repeats of the same view soon take about 5–8 ms. Other tasks often run back to back with it in the gap (20.9–39.5 / 20.6–38.3 ms): a chunk slice, and in 18 of 22 a worker reply of 8–10 ms, which the CPU profiles show to be the preview's `#start`. Separately, the preview's `#landed` (`readTilemap`) takes 15–18 ms; it is not part of the exception | No engine change asked: the trace places the task with the editor. `te-015-chunk` |
-| Centre pixel snapping misplaces odd sizes | Editor: `pixelSnap = false`. Runtime: placement table for the 8 orientations with integer centre corrections; atlases padded to even rectangles, exported images to even sides | editor, runtime | Not measured: one extra transparent column or row per odd tile in the atlas | Resolved: `pixelSnap` rounds a quad's corner. The workarounds are kept: the runtime supports 0.4.0 and 0.5.0, which can place an odd-sized quad one pixel apart when the camera is between whole pixels (BRIEF D15, D16). GPU: "pixel snapping places odd-sized and flipped quads on whole pixels, texel for pixel" |
-| No line, ellipse or polygon primitives | Markers and collision shapes on the Canvas2D overlay (they ignore tile-layer order and opacity) | editor | Overlay redraw 0.2 / 0.2 ms with 2,000 markers; the pan with them takes 9.5 / 9.6 ms p95 (budget 10 ms) | Still applicable. Surface: "Frame has no line, ellipse or polygon primitive: sprites and rects only" |
+| No texture readback | CPU compositor in `core/` for chunks, thumbnails and test references | editor | Overview chunk patch settled 32.0 / 33.6 ms p95 after a paint (32.8 / 35.5 ms for a 16 × 16 stamp); the composite is part of the 298 / 334 ms rebuild | Still applicable. Surface: "WebGPURenderer has no texture readback and does not expose its GPU device" |
+| The initial overview build still has a main-thread task over 16 ms (§6). It is the editor's: the first full live-tier frame, drawn once both tileset textures are ready (40,912 quads, 17 draw calls on the reference map at 100%) | None: accepted budget exception (owner, 2026-12-03, for this frame only). Later updates stay within the budget | editor | Longest task of the initial overview build 22.8 / 19.6 ms against 16 ms (§6; the build's own slices ≤ 6.9 / 6.9 ms). Chrome traces of `te-015-chunk`'s initial build on 2026-12-03 (11 per GPU, not reference runs): the longest message-loop gap holds this frame in all 22. Event `FireAnimationFrame`, stack `renderNow` → `buildLiveFrame` → `emitLiveLayer` → `emitLayer`, then `renderer.render`. As one frame it takes 16.6–21.9 / 17.2–20.6 ms; split over two frames, 11.6–13.7 / 12.2–13.6 ms each. Frames timed whole spent 11.9–15.8 ms building, `Frame.sprite` included, and 4.8–6.1 ms in `renderer.render`; repeats of the same view soon take about 5–8 ms. Other tasks often run back to back with it in the gap (20.9–39.5 / 20.6–38.3 ms): a chunk slice, and in 18 of 22 a worker reply of 8–10 ms, which the CPU profiles show to be the preview's `#start`. Separately, the preview's `#landed` (`readTilemap`) takes 15–18 ms; it is not part of the exception | Still applicable, and no engine change asked: the trace places the task with the editor. `te-015-chunk` |
+| Centre pixel snapping misplaces odd sizes | Editor: `pixelSnap = false`. Runtime: placement table for the 8 orientations with integer centre corrections; atlases padded to even rectangles, exported images to even sides | editor, runtime | Not measured: one extra transparent column or row per odd tile in the atlas | Resolved: `pixelSnap` puts an odd-sized quad on whole pixels, from its rounded centre as an even-sized one. The workarounds are kept: the runtime supports 0.4.0 and 0.5.0, which can place an odd-sized quad one pixel apart when the camera is between whole pixels (BRIEF D15, D16). GPU: "pixel snapping places odd-sized and flipped quads on whole pixels, texel for pixel" |
+| No line, ellipse or polygon primitives | Markers and collision shapes on the Canvas2D overlay (they ignore tile-layer order and opacity) | editor | Overlay redraw 0.2 / 0.2 ms with 2,000 markers; the pan with them takes 8.4 / 9.4 ms p95 (budget 10 ms) | Still applicable. Surface: "Frame has no line, ellipse or polygon primitive: sprites and rects only" |
 | No animation repeat count or direction | Tile animations loop; `once` atlas animations imported as looping | editor | None in time; `once` animations loop | Still applicable. Surface: "exports no tilemap or atlas schema, no tileset discovery and no sprite animation" |
 | Assets checked by object identity; no reference following; unlisted texture throws in render | Runtime caches one definition per ID, namespaces IDs, exposes `assetsFor(tilemap)`, skips unlisted tilesets | runtime | Not measured | Still applicable. Surface: "ImageAsset gains only sampling: no references to follow from one asset to another" |
 | No tilemap or atlas schema; no tileset discovery | Editor-owned `ngne-tilemap` and `ngne-sprite-atlas` formats | editor, runtime | None in time; the formats and the runtime are the editor's to maintain | Still applicable. Surface: "exports no tilemap or atlas schema, no tileset discovery and no sprite animation" |
 | One GPU device per renderer; no multi-viewport | Secondary views in Canvas2D | editor | Not measured | Still applicable. Surface: "WebGPURenderer has no texture readback and does not expose its GPU device" |
 | BrowserGame: no in-scene uploads, fixed logical size | Preview restarts its scene on tileset change; fixed preview resolution | preview | Not measured | Still applicable. Surface: "BrowserGame has no in-scene upload and no resize: its logical size is fixed" |
-| `WebGPURenderer.create` awaits `requestAdapter` and `requestDevice` without a time limit. Its abort signal ends the wait: creation rejects with an `AbortError` | The editor's WebGPU check runs first with a limit (5 s, one retry) and shows WebGPU required ([DESIGN.md](DESIGN.md) §9); a hang that starts after the check has passed leaves the viewport loading | editor | Not measured: no request hung in the measurements. The check is part of the cold load (260 / 940 ms, §6), most of it on the RTX 4060; a hung request shows the notice after up to 10 s (two 5 s limits) | Still applicable: no time limit. GPU: "renderer creation has no time limit of its own while the adapter request hangs", "aborting renderer creation ends a hung adapter request" |
+| `WebGPURenderer.create` awaits `requestAdapter` and `requestDevice` without a time limit. Its signal ends the wait: creation rejects with the signal's reason | The editor's WebGPU check runs first with a limit (5 s, one retry) and shows WebGPU required ([DESIGN.md](DESIGN.md) §9); a hang that starts after the check has passed leaves the viewport loading | editor | Not measured: no request hung in the measurements. The check is part of the cold load (235 / 979 ms, §6), most of it on the RTX 4060; a hung request shows the notice after up to 10 s (two 5 s limits) | Resolved: creation has no time limit of its own, and the contract gives the host one through the signal, `AbortSignal.timeout(ms)`: creation then rejects with a `TimeoutError`. The viewport passes no timeout signal, so the check stays. GPU: "renderer creation has no time limit of its own while the adapter request hangs", "aborting renderer creation ends a hung adapter request", "a timeout signal bounds renderer creation while the adapter request hangs" |

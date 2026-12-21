@@ -111,7 +111,7 @@ versions it pins.
 
 | Runtime dependency | Version |
 | --- | --- |
-| `@ngne/core` | 0.4.0 |
+| `@ngne/core` | 0.5.0 |
 | `@ngne/editor-ui` | 0.1.0 |
 | `react`, `react-dom` | 19.3.0 |
 | `zustand` | 5.0.15 |

@@ -2,7 +2,7 @@
     "id": "te-068-frames-in-flight-paint-rtx-4060",
     "ticket": "TE-068",
     "measurement": "GPU frames in flight right after each submit, that frame included, during the TE-017 stroke of the stamp brush; RTX 4060, window 1920 × 1080, DPR 1",
-    "statistic": "max of 377 submitted frames",
+    "statistic": "max of 383 submitted frames",
     "unit": "count",
     "budgetMs": 2,
     "resultMs": 2,
@@ -10,29 +10,29 @@
         "adapter": "nvidia lovelace",
         "p95": 2,
         "median": 1,
-        "lastSubmitToIdleMs": 2.4000000001396984,
-        "frames": 377,
+        "lastSubmitToIdleMs": 3,
+        "frames": 383,
         "tiers": [
             "live"
         ],
-        "previewSubmits": 203,
-        "previewMaxInFlight": 2,
+        "previewSubmits": 202,
+        "previewMaxInFlight": 1,
         "canvas": [
             1612,
             784
         ],
         "events": 201,
-        "eventToFrameMedianMs": 8.100000000093132
+        "eventToFrameMedianMs": 7.600000023841858
     },
     "benchmarkId": "te-068-frames-in-flight-paint",
     "pass": true,
     "environment": {
         "node": "v24.15.0",
-        "platform": "win32 10.0.26200",
+        "platform": "win32 10.0.26300",
         "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
         "cores": 16,
         "memoryGb": 16,
-        "chrome": "157.0.8103.79",
+        "chrome": "158.0.8127.109",
         "powerPlan": "Balanced",
         "powerMode": "Best performance",
         "power": "AC",
@@ -40,5 +40,5 @@
             "Intel(R) UHD Graphics: 1920x1080 at 144 Hz"
         ]
     },
-    "date": "2026-11-19T12:54:00.402Z"
+    "date": "2026-12-21T12:51:33.293Z"
 }
