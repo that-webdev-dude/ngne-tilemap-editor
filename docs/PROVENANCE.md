@@ -48,7 +48,7 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `LICENSE` | `LICENSE` | verbatim | `ea5c91d` | `4d21bde6e4b9d15aafd5e507b3222205aa1ed73c3546650c524a3bf75685305a` | |
 | `eslint.config.js` | `eslint.config.js` | adapt | `ea5c91d` | | `src/core/sprite` imports only itself, `fflate` and `fast-png`; only `src/core` imports `src/core/sprite` (DESIGN §3.1) |
 | `index.html` | `index.html` | adapt | `ea5c91d` | | Title and description (SUITE §1); favicon `icons/icon-192.png` (TE-066) |
-| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.3.0` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.5.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
+| `package.json` | `package.json` | adapt | `ea5c91d` | | Name, version `1.3.1` (TE-067), description; dependencies of SUITE §5 (`@ngne/core` 0.5.0, `@ngne/editor-ui` 0.1.0, no `gifenc`); `drift` script |
 | `playwright.config.ts` | `playwright.config.ts` | verbatim | `ea5c91d` | `c54d185e32b18fb3e05cee6fd7c72f924ec93eaaf51d5f36ceaf32d84b03b7a6` | |
 | `scripts/check-links.mjs` | `scripts/check-links.mjs` | adapt | `ea5c91d` | | Reads the tracked paths from the git index file (versions 2–4) instead of running `git ls-files`; HTML tags and links in headings, closing hashes, code fences, reference definitions and link labels read by linear scans instead of backtracking regular expressions, with the same results; `check` and `destination` split into helpers |
 | `scripts/icons.ts` | `scripts/icons.ts` | adapt | `ea5c91d` | | The mark is a 2 × 2 tile grid (its lines, the top-left tile painted) instead of "N" (SUITE §1); the drift test is `te-066-pwa.test.ts` |
@@ -225,7 +225,7 @@ rows. The copies of the shell and the shared interface were deleted when the edi
 | `tests/e2e/harness/te-007-chords.tsx` | `tests/e2e/harness/se-007-keymap.tsx` | adapt | `ea5c91d` | | Probes of DESIGN §10.3 with the layer-kind and marker-selection conditions; a bottom-panel cell instead of a timeline cell; `?probe` mode for the owner check lists the chords received; on `@ngne/editor-ui`'s `AppShell` and primitives, with an instance of its own (`createEditorUi`) |
 | `tests/e2e/harness/te-007-design-keys.ts` | `tests/e2e/se-007-spec-keys.ts` | adapt | `ea5c91d` | | Parses the Key / Context / Action / Source table of DESIGN §10.3: this editor's contexts, the layer-kind and marker-selection conditions, digit ranges, `[ ]`; pure, for the browser |
 | `tests/e2e/support/wait.ts` | `tests/e2e/se-006-support.ts`, `se-012-support.ts`, `se-022-support.ts` | adapt | `ea5c91d` | | `openShell` → `openApp` on `data-app-ready`; `afterFrames` as is; `framesSubmitted` and `stableSize` added |
-| `tests/e2e/te-001-smoke.spec.ts` | `tests/e2e/se-001-smoke.spec.ts` | adapt | `ea5c91d` | | App start on `data-app-ready`, title and the shell's seven regions in `#root`; engine version 0.3.0; TE-001 harness and both far edges |
+| `tests/e2e/te-001-smoke.spec.ts` | `tests/e2e/se-001-smoke.spec.ts` | adapt | `ea5c91d` | | App start on `data-app-ready`, title and the shell's seven regions in `#root`; engine version 0.5.0; TE-001 harness and both far edges |
 | `tests/e2e/te-003-boundary.spec.ts` | `tests/e2e/se-006-boundary.spec.ts` | adapt | `ea5c91d` | | This shell's regions; the bottom panel, the Maps section and the dock splitter checked in place of the timeline, palette, tool rail and empty state |
 | `tests/e2e/te-003-notices.spec.ts` | `tests/e2e/se-006-notices.spec.ts` | adapt | `ea5c91d` | | Product name checked; the WebGPU-required notice only, no fixed-time waits |
 | `tests/e2e/te-003-support.ts` | `tests/e2e/se-006-support.ts` | adapt | `ea5c91d` | | This shell's regions; waits through `openApp`; axe helper for serious and critical violations; only the helpers TE-003 uses |
@@ -502,6 +502,22 @@ Earlier rewrites without a recorded separation:
   match the sprite editor (`npm run drift`: 71 rows, none changed). `npm run check` passed. No
   full audit: no new upstream, no new derivation and no bundled code of unclear origin.
   Audited revision: `4e0fdf9`, with the delta to `8dbb844` checked.
+- 2026-12-22: release delta check `8dbb844..77168b2` before v1.3.1, with the release's version
+  strings. No upstream row added. One bundled dependency changed, `@ngne/core` 0.4.0 → 0.5.0 (the
+  owner's own, MIT, no dependencies of its own, so no notices entry): its source changes between
+  the two tags are the owner's, in the frame sort, the quad upload, pixel snapping and blending,
+  and its provenance record is unchanged (cluster-renderer only). The installed package equals the
+  published one. The notices file is unchanged. Nothing under `src/` changed but the version
+  string. Of the files with a row in this document, `package.json`,
+  `tests/e2e/te-001-smoke.spec.ts`, `tests/unit/te-001-dependencies.test.ts` and
+  `tests/unit/te-067-guide.test.ts` changed in the engine's version. `docs/FORMAT.md` now links to
+  the sprite editor's format document and `docs/SPEC.md` holds new measurements; no added line
+  names an upstream's source. The verbatim rows match their recorded commits; the sprite editor
+  has since changed three of the 71 files (`npm run drift`): the version string in
+  `atlasFormat.ts` and `format.ts`, and a helper's signature in `sprite-runtime.ts`. They bring no
+  new upstream and are not taken. `npm run check` passed. No full audit: no new upstream, no new
+  derivation and no bundled code of unclear origin. Audited revision: `4e0fdf9`, with the delta to
+  `77168b2` checked.
 
 ### Findings
 

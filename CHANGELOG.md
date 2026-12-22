@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 – 2026-12-22
 
 - Uses `@ngne/core` 0.5.0. The editor draws maps as before; on some GPUs a pixel under a
   translucent tile or layer can differ by one level in a colour channel.
